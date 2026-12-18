@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Placement test{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/placement_intro.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="pi-hero">
+  <div class="container">
+    <p class="pi-ta tamil">நிலை தேர்வு</p>
+    <h1>Placement test</h1>
+    <p class="pi-lead">Answer about {{ max_questions }} questions and LinguaMind will find your English level, from A1 to C2.</p>
+  </div>
+</section>
+
+<div class="container pi-wrap">
+  {% if resume %}
+  <section class="section">
+    <div class="card pi-resume">
+      <h2>Test in progress</h2>
+      <p class="tamil pi-ta-text">நீங்கள் ஒரு தேர்வை ஆரம்பித்திருக்கிறீர்கள்.</p>
+      <p>You have answered <strong>{{ resume.count }}</strong> question{{ '' if resume.count == 1 else 's' }} so far. Carry on where you stopped, or start again from the beginning.</p>
+      <div class="pi-actions">
+        <form method="post" action="/placement/start">
+          {{ csrf(csrf_token) }}
+          <button type="submit" class="btn btn-primary">Continue the test</button>
+        </form>
+        <form method="post" action="/placement/start">
+          {{ csrf(csrf_token) }}
+          <input type="hidden" name="fresh" value="1">
+          <button type="submit" class="btn btn-soft">Start again</button>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card">
+      <h2>How it works</h2>
+      <ol class="pi-steps">
+        <li class="pi-step">
+          <span class="pi-step-num">1</span>
+          <div>
+            <strong>Choose one answer</strong>
+            <p class="muted">Every question has four options. Take your time, but do not use a dictionary.</p>
+          </div>
+        </li>
+        <li class="pi-step">
+          <span class="pi-step-num">2</span>
+          <div>
+            <strong>The test adapts to you</strong>
+            <p class="muted">A correct answer gives you a harder question. A wrong answer gives you an easier one.</p>
+          </div>
+        </li>
+        <li class="pi-step">
+          <span class="pi-step-num">3</span>
+          <div>
+            <strong>Get your level</strong>
+            <p class="muted">A local machine learning model reads your answers and predicts your level. It takes about 10 minutes.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="tamil pi-ta-text">தெரியாத கேள்விக்கு "I don't know" பொத்தானை அழுத்துங்கள். ஊகித்து எழுத வேண்டியதில்லை.</p>
+    </div>
+  </section>
+
+  {% if last %}
+  <section class="section">
+    <div class="card pi-last">
+      <h2>Your last result</h2>
+      <p>On {{ last.date }} you were placed at <span class="level-pill">{{ last.level }}</span>.
+        <a href="/placement/result">See the full result</a></p>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if not resume %}
+  <section class="section">
+    <div class="card pi-start">
+      <h2>{% if last %}Take the test again{% else %}Ready?{% endif %}</h2>
+      <p class="muted">Your current level is {{ user.level }} ({{ level_en }}). <span class="tamil">{{ level_ta }}</span></p>
+      <form method="post" action="/placement/start">
+        {{ csrf(csrf_token) }}
+        <button type="submit" class="btn btn-primary pi-big">{% if last %}Retake the placement test{% else %}Start the placement test{% endif %}</button>
+      </form>
+      <p class="pi-back"><a href="/dashboard">Back to dashboard</a></p>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

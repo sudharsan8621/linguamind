@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="/static/css/dashboard.css?v={{ app_version }}">{% endblock %}
-
 {% block content %}
 <section class="dash-hero">
   <div class="container">
@@ -51,8 +50,19 @@
     <div class="card next-step">
       <h2>Your first step</h2>
       <p class="tamil next-ta">முதலில் உங்கள் ஆங்கில நிலையைக் கண்டறிவோம்.</p>
-      <p>Take the placement test so LinguaMind can find your level. This test goes live in Phase 4.</p>
-      <span class="btn btn-soft btn-disabled" aria-disabled="true">Placement test · coming soon</span>
+      <p>Take the placement test so LinguaMind can find your level. It has about 20 questions and takes around 10 minutes.</p>
+      <a class="btn btn-primary" href="/placement">Start the placement test</a>
+    </div>
+  </section>
+  {% else %}
+  <section class="section">
+    <div class="card next-step">
+      <h2>Placement test</h2>
+      <p>Your level is <span class="level-pill">{{ user.level }}</span>. You can retake the test any time to update it.</p>
+      <div class="next-actions">
+        <a class="btn btn-soft" href="/placement/result">See my result</a>
+        <a class="btn btn-soft" href="/placement">Retake the test</a>
+      </div>
     </div>
   </section>
   {% endif %}
@@ -65,10 +75,17 @@
       <article class="card module">
         <div class="module-top">
           <h3>{{ title }}</h3>
+          {% if phase <= live_phase %}
+          <span class="badge badge-live">Live</span>
+          {% else %}
           <span class="badge">Phase {{ phase }}</span>
+          {% endif %}
         </div>
         <p class="module-ta tamil">{{ tamil }}</p>
         <p>{{ text }}</p>
+        {% if title == 'Placement Test' %}
+        <a class="btn btn-soft btn-sm module-link" href="/placement">Open</a>
+        {% endif %}
       </article>
       {% endfor %}
     </div>

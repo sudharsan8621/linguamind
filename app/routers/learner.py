@@ -21,6 +21,9 @@ from app.web import render
 
 router = APIRouter()
 
+# Modules up to this phase are live. Bump it when a new phase goes online.
+LIVE_PHASE = 4
+
 # (title, Tamil title, description, phase when it goes live)
 MODULES = [
     ("Placement Test", "நிலை தேர்வு", "Find your level from A1 to C2.", 4),
@@ -43,6 +46,7 @@ def dashboard(request: Request, user: User = Depends(require_user)):
         "xp_level": user.xp // 100 + 1,  # simple XP level: every 100 XP is one level
         "xp_into": user.xp % 100,
         "modules": MODULES,
+        "live_phase": LIVE_PHASE,
     }
     return render(request, "dashboard.html", context)
 
@@ -106,7 +110,6 @@ def change_password(
     if not verify_password(current_password[:128], row.password_hash):
         record_attempt(db, "password", client_ip(request), str(user.id), False)
         return _account_page(request, user, pw_errors={"current_password": "Your current password is not correct."}, status=400)
-
     errors = {}
     error = validate_password(new_password)
     if error:
@@ -117,7 +120,6 @@ def change_password(
         errors["new_password"] = "The new password must be different from the old one."
     if errors:
         return _account_page(request, user, pw_errors=errors, status=400)
-
     row.password_hash = hash_password(new_password)
     db.commit()
     clear_failures(db, "password", str(user.id))

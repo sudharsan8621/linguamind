@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Your level{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/placement_result.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="pr-hero">
+  <div class="container">
+    <p class="pr-ta tamil">உங்கள் ஆங்கில நிலை</p>
+    <div class="pr-circle">{{ r.level }}</div>
+    <h1>{{ r.level_en }}</h1>
+    <p class="pr-sub tamil">{{ r.level_ta }}</p>
+    {% if r.finished_on %}<p class="pr-date">Result of {{ r.finished_on }}</p>{% endif %}
+  </div>
+</section>
+
+<div class="container">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-num">{{ r.correct }}/{{ r.questions }}</span>
+        <span class="stat-label">Correct answers</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ r.accuracy_pct }}%</span>
+        <span class="stat-label">Accuracy</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ r.avg_time }}s</span>
+        <span class="stat-label">Average time</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{% if r.confidence_pct is not none %}{{ r.confidence_pct }}%{% else %}-{% endif %}</span>
+        <span class="stat-label">Model confidence</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2>How we decided</h2>
+      <ul class="pr-how">
+        <li>Adaptive test estimate: <strong>{{ r.rule_level }}</strong>{% if r.theta is not none %} <span class="muted">(ability score {{ r.theta }})</span>{% endif %}</li>
+        {% if r.used_ml %}
+        <li>Machine learning model v{{ r.model_version }}: <strong>{{ r.ml_level }}</strong> with {{ r.confidence_pct }}% confidence</li>
+        {% else %}
+        <li>The machine learning model was not ready, so the adaptive test estimate was used.</li>
+        {% endif %}
+        <li>Your final level: <strong>{{ r.level }}</strong></li>
+      </ul>
+      <p class="muted">If the model and the test disagree by more than one level, we move only one step towards the model. This keeps your result safe and fair.</p>
+    </div>
+  </section>
+
+  {% if chart %}
+  <section class="section">
+    <div class="card">
+      <h2>Model confidence by level</h2>
+      <div class="pr-chart">{{ chart|safe }}</div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card">
+      <h2>Your answers by level</h2>
+      {% for row in r.per_level %}
+      {% if row.asked %}
+      <div class="pr-row">
+        <span class="pr-row-level">{{ row.level }}</span>
+        <div class="progress" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" style="width: {{ row.percent }}%"></div>
+        </div>
+        <span class="pr-row-num">{{ row.right }}/{{ row.asked }}</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2>Topics to practise</h2>
+      {% if r.weak_topics %}
+      <ul class="pr-weak">
+        {% for t in r.weak_topics %}
+        <li>
+          <strong>{{ t.english }}</strong> <span class="tamil">· {{ t.tamil }}</span>
+          <span class="badge">{{ t.wrong }} wrong</span>
+          {% if t.hint %}<p class="muted tamil">{{ t.hint }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>Great work! You did not miss any topic in this test.</p>
+      <p class="tamil muted">சிறப்பு! இந்தத் தேர்வில் எந்தத் தலைப்பிலும் தவறு இல்லை.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="pr-actions">
+      <a class="btn btn-primary" href="/dashboard">Go to dashboard</a>
+      <a class="btn btn-soft" href="/placement">Retake the test</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

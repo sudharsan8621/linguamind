@@ -1,0 +1,64 @@
+/* Placement test question page only. Colours come from base.css variables. */
+.pq-wrap { max-width: 720px; margin: 0 auto; padding-top: 18px; padding-bottom: 24px; }
+.pq-count { font-weight: 700; color: var(--rose-900); margin: 0 0 8px; }
+.pq-card { margin-top: 14px; }
+.pq-topic { margin: 0 0 10px; }
+.pq-prompt {
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--rose-900);
+  font-weight: 600;
+  margin: 0 0 18px;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.pq-options { border: 0; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; min-width: 0; }
+.pq-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.pq-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  background: var(--white);
+  border: 2px solid var(--rose-100);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.pq-option:hover { border-color: var(--rose-300); background: var(--rose-50); }
+.pq-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pq-letter {
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--rose-100);
+  color: var(--rose-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.pq-text { color: var(--text); word-break: break-word; }
+.pq-option input:checked + .pq-letter { background: var(--rose-600); color: var(--white); }
+.pq-option input:checked ~ .pq-text { color: var(--rose-900); font-weight: 600; }
+.pq-option:has(input:checked) { border-color: var(--rose-600); background: var(--rose-50); }
+.pq-option input:focus-visible + .pq-letter { outline: 3px solid var(--rose-300); outline-offset: 2px; }
+
+.pq-actions { display: grid; gap: 10px; }
+.pq-actions .btn { width: 100%; min-height: 52px; font-size: 1.05rem; }
+.pq-tamil { color: var(--rose-600); text-align: center; margin: 14px 0 0; }
+.pq-leave { text-align: center; margin: 16px 0 0; }
+
+@media (min-width: 640px) {
+  .pq-actions { grid-template-columns: 2fr 1fr; }
+  .pq-prompt { font-size: 1.3rem; }
+}

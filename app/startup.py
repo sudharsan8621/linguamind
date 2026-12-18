@@ -1,4 +1,4 @@
-"""Everything that must happen when the server boots (tables, admin account, seed data; models come later)."""
+"""Everything that must happen when the server boots (tables, admin account, seed data, first ML model)."""
 import logging
 import time
 from datetime import datetime, timezone
@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from app import database
 from app.config import settings
 from app.constants import ROLE_ADMIN
+from app.ml.bootstrap import ensure_models
 from app.models.app_meta import AppMeta
 from app.models.user import User
 from app.security import hash_password
@@ -103,6 +104,7 @@ def run_startup():
             log.info("Database tables are ready.")
             ensure_admin()
             seed_if_empty()  # fills empty content tables (never raises)
+            ensure_models()  # synthetic data + first level model if none exists (never raises)
             count = record_boot()
             log.info("Startup complete. This is boot #%s.", count)
             return

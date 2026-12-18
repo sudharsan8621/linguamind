@@ -1,0 +1,53 @@
+/* Placement test result page only. Colours come from base.css variables. */
+.pr-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  padding: 28px 0 32px;
+  border-radius: 0 0 24px 24px;
+  text-align: center;
+}
+.pr-ta { margin: 0 0 12px; color: var(--rose-100); font-size: 1.1rem; }
+.pr-circle {
+  width: 116px;
+  height: 116px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--rose-600);
+  border: 5px solid var(--rose-200);
+  font-size: 2.6rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pr-hero h1 { color: var(--white); margin-bottom: 4px; }
+.pr-sub { margin: 0; color: var(--rose-100); font-size: 1.1rem; }
+.pr-date { margin: 10px 0 0; color: var(--rose-50); font-size: 0.9rem; }
+
+.pr-how { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.pr-chart { overflow-x: auto; }
+.pr-chart svg { max-width: 100%; height: auto; }
+
+.pr-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 52px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.pr-row-level { font-weight: 700; color: var(--rose-700); }
+.pr-row-num { text-align: right; color: var(--rose-900); font-weight: 600; }
+
+.pr-weak { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pr-weak li { border-bottom: 1px solid var(--rose-100); padding-bottom: 10px; }
+.pr-weak li:last-child { border-bottom: 0; padding-bottom: 0; }
+.pr-weak p { margin: 4px 0 0; }
+
+.pr-actions { display: grid; gap: 10px; }
+.pr-actions .btn { min-height: 52px; text-align: center; }
+
+@media (min-width: 640px) {
+  .pr-hero { padding: 40px 0 44px; }
+  .pr-actions { grid-template-columns: 1fr 1fr; max-width: 520px; }
+}

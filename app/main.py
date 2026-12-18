@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import NeedLogin
 from app.config import settings
-from app.routers import accounts, admin, admin_content, health, learner, pages
+from app.routers import accounts, admin, admin_content, health, learner, pages, placement
 from app.startup import run_startup
 from app.web import BASE_DIR, render
 
@@ -21,7 +21,7 @@ log = logging.getLogger("linguamind.main")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Runs once when the server boots: tables, admin account, seed data, (later) first model training.
+    # Runs once when the server boots: tables, admin account, seed data, first model training.
     await run_in_threadpool(run_startup)
     yield
     log.info("%s is shutting down", settings.app_name)
@@ -66,10 +66,12 @@ async def security_headers(request: Request, call_next):
 
 
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
 app.include_router(health.router)
 app.include_router(pages.router)
 app.include_router(accounts.router)
 app.include_router(learner.router)
+app.include_router(placement.router)
 app.include_router(admin.router)
 app.include_router(admin_content.router)
 
@@ -88,7 +90,6 @@ ERROR_TEXT = {
     500: ("Something went wrong", "An unexpected error happened on our side. Please try again soon.",
           "ஏதோ தவறு நடந்துவிட்டது. சிறிது நேரம் கழித்து முயலுங்கள்."),
 }
-
 CSRF_TEXT = (
     "Form expired",
     "Your form session expired or was not valid. Please go back, reload the page and try again.",
