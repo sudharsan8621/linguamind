@@ -1,0 +1,27 @@
+/* Admin content add/edit form only. Colours come from base.css variables. */
+.form-head {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  padding: 20px 0 24px;
+  border-radius: 0 0 24px 24px;
+}
+.form-head h1 { color: var(--white); margin-bottom: 0; text-transform: capitalize; }
+.crumbs { margin: 0 0 6px; color: var(--rose-100); font-size: 0.9rem; }
+.crumbs a { color: var(--white); font-weight: 700; }
+
+.form-wrap { max-width: 780px; padding-top: 24px; display: grid; gap: 16px; }
+
+select.has-error, textarea.has-error { border-color: var(--rose-700); }
+
+.check-row { margin: 4px 0 18px; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 700; color: var(--rose-900); cursor: pointer; }
+.check input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--rose-600); flex: 0 0 auto; }
+
+.form-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+
+.danger-zone { border: 2px solid var(--rose-300); }
+.danger-zone h2 { color: var(--rose-700); font-size: 1.2rem; }
+
+@media (min-width: 640px) {
+  .form-actions { flex-direction: row; }
+  .form-actions .btn { min-width: 150px; }
+}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ entity.title }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/admin_content_list.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="list-head">
+  <div class="container">
+    <p class="crumbs"><a href="/admin/content">Content</a> › {{ entity.title }}</p>
+    <h1>{{ entity.title }}</h1>
+    <p class="tamil list-ta">{{ entity.tamil }}</p>
+  </div>
+</section>
+
+<div class="container">
+  <section class="section">
+    <form method="get" action="/admin/content/{{ entity.key }}" class="filter-form">
+      {% if entity.search %}
+        <input type="text" name="q" value="{{ q }}" placeholder="Search" maxlength="80" aria-label="Search">
+      {% endif %}
+      {% for f in filters %}
+        <select name="{{ f.name }}" aria-label="{{ f.label }}">
+          <option value="">All · {{ f.label }}</option>
+          {% for value, label in f.choices %}
+            <option value="{{ value }}" {% if f.value == value|string %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Filter</button>
+      {% if has_filters %}<a class="btn btn-soft" href="/admin/content/{{ entity.key }}">Clear</a>{% endif %}
+    </form>
+
+    <div class="list-bar">
+      <p class="muted">{{ total }} found</p>
+      <a class="btn btn-primary" href="/admin/content/{{ entity.key }}/new{% if new_qs %}?{{ new_qs }}{% endif %}">Add {{ entity.singular }}</a>
+    </div>
+
+    <div class="card table-card">
+      <table class="table content-table">
+        <thead>
+          <tr>
+            {% for col, header in entity.columns %}<th>{{ header }}</th>{% endfor %}
+            {% if has_active %}<th>Status</th>{% endif %}
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            {% for col, header in entity.columns %}
+              <td data-label="{{ header }}">
+                {% if col == 'topic' %}{{ topic_name(row.topic) }}
+                {% else %}{{ (row|attr(col))|string|truncate(90) }}{% endif %}
+              </td>
+            {% endfor %}
+            {% if has_active %}
+              <td data-label="Status">
+                {% if row.is_active %}<span class="badge">Visible</span>{% else %}<span class="badge badge-error">Hidden</span>{% endif %}
+              </td>
+            {% endif %}
+            <td data-label="Actions" class="actions">
+              <a class="btn btn-outline btn-sm" href="/admin/content/{{ entity.key }}/{{ row.id }}/edit">Edit</a>
+              {% for label, url in entity.links %}
+                <a class="btn btn-soft btn-sm" href="{{ url.format(id=row.id) }}">{{ label }}</a>
+              {% endfor %}
+              {% if has_active %}
+                <form method="post" action="/admin/content/{{ entity.key }}/{{ row.id }}/toggle" class="inline-form">
+                  {{ csrf(csrf_token) }}
+                  <input type="hidden" name="back" value="{{ back }}">
+                  <button type="submit" class="btn btn-soft btn-sm">{{ 'Hide' if row.is_active else 'Show' }}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="10" class="empty">Nothing found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="pager" aria-label="Pages">
+      {% if page > 1 %}<a class="btn btn-soft btn-sm" href="/admin/content/{{ entity.key }}?{{ qs }}{% if qs %}&{% endif %}page={{ page - 1 }}">Previous</a>{% endif %}
+      <span class="pager-info">Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a class="btn btn-soft btn-sm" href="/admin/content/{{ entity.key }}?{{ qs }}{% if qs %}&{% endif %}page={{ page + 1 }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

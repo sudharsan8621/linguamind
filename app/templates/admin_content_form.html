@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ 'Edit' if item else 'Add' }} {{ entity.singular }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/admin_content_form.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="form-head">
+  <div class="container">
+    <p class="crumbs"><a href="/admin/content">Content</a> › <a href="/admin/content/{{ entity.key }}">{{ entity.title }}</a></p>
+    <h1>{{ 'Edit' if item else 'Add' }} {{ entity.singular }}</h1>
+  </div>
+</section>
+
+<div class="container form-wrap">
+  <section class="card">
+    {% if errors %}
+      <div class="alert alert-error" role="alert">Please fix the highlighted fields and save again.</div>
+    {% endif %}
+    <form method="post" action="/admin/content/{{ entity.key }}/{% if item %}{{ item.id }}/edit{% else %}new{% endif %}">
+      {{ csrf(csrf_token) }}
+      {% for f in fields %}
+        {% if f.type == 'bool' %}
+          <div class="check-row">
+            <label class="check">
+              <input type="checkbox" name="{{ f.name }}" {% if values[f.name] %}checked{% endif %}>
+              <span>{{ f.label }}</span>
+            </label>
+          </div>
+        {% else %}
+          <div class="field">
+            <label for="f-{{ f.name }}">{{ f.label }}{% if f.required %} *{% endif %}</label>
+            {% if f.type == 'textarea' %}
+              <textarea id="f-{{ f.name }}" name="{{ f.name }}" rows="{{ f.rows }}" maxlength="{{ f.max_len }}"
+                        {% if errors[f.name] %}class="has-error" aria-invalid="true"{% endif %}>{{ values[f.name] }}</textarea>
+            {% elif f.type == 'select' %}
+              <select id="f-{{ f.name }}" name="{{ f.name }}" {% if errors[f.name] %}class="has-error" aria-invalid="true"{% endif %}>
+                {% if values[f.name]|string == '' %}<option value="">Choose...</option>{% endif %}
+                {% for value, label in f.choices %}
+                  <option value="{{ value }}" {% if values[f.name]|string == value|string %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            {% elif f.type == 'int' %}
+              <input id="f-{{ f.name }}" type="number" name="{{ f.name }}" value="{{ values[f.name] }}" min="{{ f.min }}" max="{{ f.max }}"
+                     {% if errors[f.name] %}class="has-error" aria-invalid="true"{% endif %}>
+            {% else %}
+              <input id="f-{{ f.name }}" type="text" name="{{ f.name }}" value="{{ values[f.name] }}" maxlength="{{ f.max_len }}"
+                     {% if errors[f.name] %}class="has-error" aria-invalid="true"{% endif %}>
+            {% endif %}
+            {% if f.hint %}<p class="field-hint">{{ f.hint }}</p>{% endif %}
+            {% if errors[f.name] %}<p class="field-error">{{ errors[f.name] }}</p>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-soft" href="/admin/content/{{ entity.key }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  {% if item %}
+  <section class="card danger-zone">
+    <h2>Delete this {{ entity.singular }}</h2>
+    <p>Deleting cannot be undone.{% if entity.key == 'passages' %} The questions of this passage are deleted too.{% endif %} If you only want to remove it from learners, use <strong>Hide</strong> in the list instead.</p>
+    <form method="post" action="/admin/content/{{ entity.key }}/{{ item.id }}/delete">
+      {{ csrf(csrf_token) }}
+      <div class="check-row">
+        <label class="check">
+          <input type="checkbox" name="confirm" value="yes">
+          <span>Yes, delete this {{ entity.singular }}</span>
+        </label>
+      </div>
+      <button type="submit" class="btn btn-outline">Delete</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

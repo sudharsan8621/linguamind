@@ -1,4 +1,4 @@
-"""Everything that must happen when the server boots (tables, admin account; seeding and training come later)."""
+"""Everything that must happen when the server boots (tables, admin account, seed data; models come later)."""
 import logging
 import time
 from datetime import datetime, timezone
@@ -9,6 +9,7 @@ from app.constants import ROLE_ADMIN
 from app.models.app_meta import AppMeta
 from app.models.user import User
 from app.security import hash_password
+from app.seed.loader import seed_if_empty
 from app.validators import validate_email, validate_password
 
 log = logging.getLogger("linguamind.startup")
@@ -101,6 +102,7 @@ def run_startup():
             database.init_db()
             log.info("Database tables are ready.")
             ensure_admin()
+            seed_if_empty()  # fills empty content tables (never raises)
             count = record_boot()
             log.info("Startup complete. This is boot #%s.", count)
             return

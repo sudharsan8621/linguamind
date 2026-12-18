@@ -25,6 +25,7 @@
           <a href="/account" class="{% if active == 'account' %}active{% endif %}">Account</a>
           {% if current_user.role == 'admin' %}
             <a href="/admin" class="{% if active == 'admin' %}active{% endif %}">Admin</a>
+            <a href="/admin/content" class="{% if active == 'admin_content' %}active{% endif %}">Content</a>
             <a href="/admin/users" class="{% if active == 'admin_users' %}active{% endif %}">Users</a>
           {% endif %}
         {% else %}
@@ -66,15 +67,18 @@
   </footer>
 
   <nav class="bottom-nav" aria-label="Quick navigation">
-    <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">{{ icon('home') }}<span>Home</span></a>
-    {% if current_user %}
+    {% if current_user and current_user.role == 'admin' %}
       <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>
-      {% if current_user.role == 'admin' %}
-        <a href="/admin" class="nav-item {% if active == 'admin' %}active{% endif %}">{{ icon('shield') }}<span>Admin</span></a>
-        <a href="/admin/users" class="nav-item {% if active == 'admin_users' %}active{% endif %}">{{ icon('users') }}<span>Users</span></a>
-      {% endif %}
+      <a href="/admin" class="nav-item {% if active == 'admin' %}active{% endif %}">{{ icon('shield') }}<span>Admin</span></a>
+      <a href="/admin/content" class="nav-item {% if active == 'admin_content' %}active{% endif %}">{{ icon('book') }}<span>Content</span></a>
+      <a href="/admin/users" class="nav-item {% if active == 'admin_users' %}active{% endif %}">{{ icon('users') }}<span>Users</span></a>
+      <a href="/account" class="nav-item {% if active == 'account' %}active{% endif %}">{{ icon('user') }}<span>Account</span></a>
+    {% elif current_user %}
+      <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">{{ icon('home') }}<span>Home</span></a>
+      <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>
       <a href="/account" class="nav-item {% if active == 'account' %}active{% endif %}">{{ icon('user') }}<span>Account</span></a>
     {% else %}
+      <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">{{ icon('home') }}<span>Home</span></a>
       <a href="/login" class="nav-item {% if active == 'login' %}active{% endif %}">{{ icon('login') }}<span>Login</span></a>
       <a href="/register" class="nav-item {% if active == 'register' %}active{% endif %}">{{ icon('register') }}<span>Register</span></a>
     {% endif %}

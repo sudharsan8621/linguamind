@@ -11,7 +11,7 @@ from app.web import render
 
 router = APIRouter()
 
-CURRENT_PHASE = 2
+CURRENT_PHASE = 3
 
 FEATURES = [
     {"title": "Placement Test", "tamil": "நிலை தேர்வு",

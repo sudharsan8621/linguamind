@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Content{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/admin_content_home.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="hub-head">
+  <div class="container">
+    <h1>Content</h1>
+    <p class="tamil hub-ta">கற்றல் உள்ளடக்கம்</p>
+  </div>
+</section>
+
+<div class="container">
+  <section class="section">
+    <div class="grid">
+      {% for card in cards %}
+      <article class="card hub-card">
+        <h3>{{ card.entity.title }}</h3>
+        <p class="tamil hub-card-ta">{{ card.entity.tamil }}</p>
+        <p class="hub-count">{{ card.total }}</p>
+        <p class="muted">in total{% if card.hidden %} · {{ card.hidden }} hidden{% endif %}</p>
+        <div class="hub-actions">
+          <a class="btn btn-primary btn-sm" href="/admin/content/{{ card.entity.key }}">Manage</a>
+          <a class="btn btn-soft btn-sm" href="/admin/content/{{ card.entity.key }}/new">Add {{ card.entity.singular }}</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card seed-card">
+      <h2>Seed data</h2>
+      <p>
+        The built-in words, questions, passages and lessons are loaded automatically when a table is empty.
+        If you ever need the built-in items again, this button adds <strong>only the missing ones</strong>.
+        Items you edited are not changed. Items you deleted will come back.
+      </p>
+      <form method="post" action="/admin/content/seed">
+        {{ csrf(csrf_token) }}
+        <button type="submit" class="btn btn-outline">Add missing seed items</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

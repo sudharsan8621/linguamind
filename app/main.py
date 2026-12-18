@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import NeedLogin
 from app.config import settings
-from app.routers import accounts, admin, health, learner, pages
+from app.routers import accounts, admin, admin_content, health, learner, pages
 from app.startup import run_startup
 from app.web import BASE_DIR, render
 
@@ -21,7 +21,7 @@ log = logging.getLogger("linguamind.main")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Runs once when the server boots: tables, admin account, (later) seeding and first model training.
+    # Runs once when the server boots: tables, admin account, seed data, (later) first model training.
     await run_in_threadpool(run_startup)
     yield
     log.info("%s is shutting down", settings.app_name)
@@ -71,6 +71,7 @@ app.include_router(pages.router)
 app.include_router(accounts.router)
 app.include_router(learner.router)
 app.include_router(admin.router)
+app.include_router(admin_content.router)
 
 # code -> (title, English message, Tamil message)
 ERROR_TEXT = {

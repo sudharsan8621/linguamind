@@ -8,6 +8,7 @@ from fastapi.templating import Jinja2Templates
 from app.auth import load_user, pop_flashes
 from app.config import settings
 from app.security import get_csrf_token
+from app.topics import topic_name
 
 log = logging.getLogger("linguamind.web")
 
@@ -17,6 +18,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 templates.env.globals.update(
     app_name=settings.app_name,
     app_version=settings.app_version,
+    topic_name=topic_name,
 )
 
 
