@@ -12,7 +12,7 @@ logging.basicConfig(
 log = logging.getLogger("linguamind.config")
 
 APP_NAME = "LinguaMind"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 
 def _clean(value):
@@ -39,6 +39,9 @@ class Settings:
     database_url: str
     secret_key: str
     retrain_token: str
+    admin_email: str
+    admin_password: str
+    admin_name: str
 
 
 def load_settings():
@@ -57,6 +60,10 @@ def load_settings():
         database_url=database_url,
         secret_key=secret_key,
         retrain_token=_clean(os.getenv("RETRAIN_TOKEN")),
+        admin_email=_clean(os.getenv("ADMIN_EMAIL")).lower(),
+        # The password is only trimmed of outer spaces (quotes could be part of it).
+        admin_password=(os.getenv("ADMIN_PASSWORD") or "").strip(),
+        admin_name=_clean(os.getenv("ADMIN_NAME")) or "Site Admin",
     )
 
 

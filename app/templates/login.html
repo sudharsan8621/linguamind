@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, csrf %}
+{% block title %}Login{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/login.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+  <div class="container">
+    <div class="card auth-card">
+      <h1>Welcome back</h1>
+      <p class="auth-ta tamil">மீண்டும் வருக! உள்நுழையுங்கள்.</p>
+
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+      <form method="post" action="/login" class="auth-form">
+        {{ csrf(csrf_token) }}
+        <input type="hidden" name="next" value="{{ next }}">
+        {{ field("Email (மின்னஞ்சல்)", "email", type="email", value=email, autocomplete="email") }}
+        {{ field("Password (கடவுச்சொல்)", "password", type="password", autocomplete="current-password", maxlength=128) }}
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+      </form>
+
+      <p class="login-switch">New to LinguaMind? <a href="/register">Create a free account</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

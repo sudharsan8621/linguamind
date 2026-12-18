@@ -4,13 +4,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.auth import NeedLogin
 from app.config import settings
-from app.routers import health, pages
+from app.routers import accounts, admin, health, learner, pages
 from app.startup import run_startup
 from app.web import BASE_DIR, render
 
@@ -19,7 +21,7 @@ log = logging.getLogger("linguamind.main")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Runs once when the server boots: tables, (later) seeding and first model training.
+    # Runs once when the server boots: tables, admin account, (later) seeding and first model training.
     await run_in_threadpool(run_startup)
     yield
     log.info("%s is shutting down", settings.app_name)
@@ -35,9 +37,40 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Signed session cookie (only the user id, CSRF token and flash messages are stored in it).
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.secret_key,
+    session_cookie="lm_session",
+    max_age=60 * 60 * 24 * 14,
+    same_site="lax",
+    https_only=settings.env == "production",
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
+    )
+    if not request.url.path.startswith("/static"):
+        # Pages are personal: do not let the browser keep them after logout.
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.include_router(health.router)
 app.include_router(pages.router)
+app.include_router(accounts.router)
+app.include_router(learner.router)
+app.include_router(admin.router)
 
 # code -> (title, English message, Tamil message)
 ERROR_TEXT = {
@@ -55,26 +88,41 @@ ERROR_TEXT = {
           "ஏதோ தவறு நடந்துவிட்டது. சிறிது நேரம் கழித்து முயலுங்கள்."),
 }
 
+CSRF_TEXT = (
+    "Form expired",
+    "Your form session expired or was not valid. Please go back, reload the page and try again.",
+    "படிவத்தின் நேரம் முடிந்துவிட்டது. பக்கத்தை மீண்டும் ஏற்றி முயலுங்கள்.",
+)
 
-def _error_context(code: int):
-    title, message, tamil = ERROR_TEXT.get(code, ERROR_TEXT[500])
+
+def _error_context(code: int, detail=None):
+    if code == 403 and detail == "csrf":
+        title, message, tamil = CSRF_TEXT
+    else:
+        title, message, tamil = ERROR_TEXT.get(code, ERROR_TEXT[500])
     return {"code": code, "title": title, "message": message, "tamil": tamil, "active": ""}
+
+
+@app.exception_handler(NeedLogin)
+async def need_login_handler(_request: Request, exc: NeedLogin):
+    return RedirectResponse(exc.location, status_code=303)
 
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
-    return render(request, "error.html", _error_context(exc.status_code), status_code=exc.status_code)
+    context = _error_context(exc.status_code, exc.detail)
+    return await run_in_threadpool(render, request, "error.html", context, exc.status_code)
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, _exc: RequestValidationError):
-    return render(request, "error.html", _error_context(422), status_code=422)
+    return await run_in_threadpool(render, request, "error.html", _error_context(422), 422)
 
 
 @app.exception_handler(Exception)
 async def server_error_handler(request: Request, exc: Exception):
     log.exception("Unhandled error on %s %s", request.method, request.url.path)
     try:
-        return render(request, "error.html", _error_context(500), status_code=500)
+        return await run_in_threadpool(render, request, "error.html", _error_context(500), 500)
     except Exception:  # noqa: BLE001 - last-resort page if even the template fails
         return HTMLResponse("<h1>500 - Something went wrong</h1><p>Please try again soon.</p>", status_code=500)

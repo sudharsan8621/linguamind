@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/admin.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="admin-head">
+  <div class="container">
+    <h1>Admin panel</h1>
+    <p class="tamil admin-ta">நிர்வாகப் பலகை</p>
+  </div>
+</section>
+
+<div class="container">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat card"><span class="stat-num">{{ stats.total }}</span><span class="stat-label">All users</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.learners }}</span><span class="stat-label">Learners</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.admins }}</span><span class="stat-label">Admins</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.active_week }}</span><span class="stat-label">Active this week</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="chart-grid">
+      <div class="card">
+        <h2>New sign-ups</h2>
+        <p class="muted">Last 7 days · {{ stats.new_week }} new</p>
+        {{ signup_chart }}
+      </div>
+      <div class="card">
+        <h2>Learners by level</h2>
+        <p class="muted">CEFR levels A1 to C2</p>
+        {{ level_chart }}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Manage</h2>
+    <div class="grid">
+      <a class="card admin-link" href="/admin/users">
+        <h3>Users</h3>
+        <p>Search users, enable or disable accounts and change roles.</p>
+        <span class="badge badge-ok">Open</span>
+      </a>
+      <div class="card admin-link muted-card">
+        <h3>Content</h3>
+        <p>Lessons, words, questions and passages.</p>
+        <span class="badge">Phase 3</span>
+      </div>
+      <div class="card admin-link muted-card">
+        <h3>Model performance</h3>
+        <p>Version history, metrics and manual retraining.</p>
+        <span class="badge">Phase 9</span>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

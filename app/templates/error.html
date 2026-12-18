@@ -11,7 +11,11 @@
       <p class="error-text">{{ message }}</p>
       <p class="error-ta tamil">{{ tamil }}</p>
       <div class="error-actions">
-        <a class="btn btn-primary" href="/">Go to home</a>
+        {% if current_user %}
+          <a class="btn btn-primary" href="/dashboard">Go to dashboard</a>
+        {% else %}
+          <a class="btn btn-primary" href="/">Go to home</a>
+        {% endif %}
         <a class="btn btn-soft" href="/health">Check status</a>
       </div>
     </div>

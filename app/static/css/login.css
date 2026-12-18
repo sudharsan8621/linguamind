@@ -1,0 +1,10 @@
+/* Login page only. Colours come from base.css variables. */
+.auth-card h1 { margin-bottom: 4px; }
+.auth-form { margin-top: 6px; }
+.login-switch {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rose-100);
+  text-align: center;
+}
+.login-switch a { font-weight: 700; }

@@ -13,8 +13,13 @@
       inside this project, with no external AI service.
     </p>
     <div class="hero-actions">
-      <a class="btn btn-light" href="#status">System status</a>
-      <a class="btn btn-ghost" href="#features">See features</a>
+      {% if current_user %}
+        <a class="btn btn-light" href="/dashboard">Go to my dashboard</a>
+        <a class="btn btn-ghost" href="#features">See features</a>
+      {% else %}
+        <a class="btn btn-light" href="/register">Create free account</a>
+        <a class="btn btn-ghost" href="/login">Login</a>
+      {% endif %}
     </div>
   </div>
 </section>

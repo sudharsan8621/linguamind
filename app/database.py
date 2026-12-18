@@ -1,10 +1,10 @@
-"""SQLAlchemy engine, session factory and the database health check."""
+"""SQLAlchemy engine, session factory, table creation and the database health check."""
 import logging
 import time
 from dataclasses import dataclass
 from typing import Optional
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.config import settings
@@ -52,6 +52,46 @@ def check_db() -> DbStatus:
         return DbStatus(False, None, type(exc).__name__)
 
 
+def _default_sql(column) -> str:
+    """SQL DEFAULT clause for simple Python-side scalar defaults (used by ensure_columns)."""
+    default = column.default
+    if default is None or not getattr(default, "is_scalar", False):
+        return ""
+    value = default.arg
+    if isinstance(value, bool):
+        return " DEFAULT TRUE" if value else " DEFAULT FALSE"
+    if isinstance(value, (int, float)):
+        return f" DEFAULT {value}"
+    if isinstance(value, str):
+        return " DEFAULT '" + value.replace("'", "''") + "'"
+    return ""
+
+
+def ensure_columns():
+    """Add columns that were added to a model after its table already existed.
+
+    create_all() never alters existing tables. This tiny helper keeps later phases
+    safe without a migration tool. Table and column names come from our own models.
+    """
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    for table in Base.metadata.sorted_tables:
+        if table.name not in existing_tables:
+            continue
+        have = {col["name"] for col in inspector.get_columns(table.name)}
+        for column in table.columns:
+            if column.name in have:
+                continue
+            column_type = column.type.compile(dialect=engine.dialect)
+            statement = (
+                f'ALTER TABLE "{table.name}" ADD COLUMN IF NOT EXISTS '
+                f'"{column.name}" {column_type}{_default_sql(column)}'
+            )
+            with engine.begin() as conn:
+                conn.execute(text(statement))
+            log.info("Added missing column %s.%s", table.name, column.name)
+
+
 def init_db():
     """Create all tables that do not exist yet (safe to run on every startup)."""
     if engine is None:
@@ -59,6 +99,7 @@ def init_db():
     import app.models  # noqa: F401  (importing registers every table on Base)
 
     Base.metadata.create_all(bind=engine)
+    ensure_columns()
 
 
 def get_db():

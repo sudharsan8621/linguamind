@@ -1,11 +1,15 @@
-"""Everything that must happen when the server boots (tables now; seeding/training in later phases)."""
+"""Everything that must happen when the server boots (tables, admin account; seeding and training come later)."""
 import logging
 import time
 from datetime import datetime, timezone
 
 from app import database
 from app.config import settings
+from app.constants import ROLE_ADMIN
 from app.models.app_meta import AppMeta
+from app.models.user import User
+from app.security import hash_password
+from app.validators import validate_email, validate_password
 
 log = logging.getLogger("linguamind.startup")
 
@@ -49,6 +53,43 @@ def get_boot_info():
         return None
 
 
+def ensure_admin():
+    """Create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD (only if it does not exist yet)."""
+    if not settings.admin_email or not settings.admin_password:
+        log.info("ADMIN_EMAIL / ADMIN_PASSWORD not set - no admin account is created automatically.")
+        return
+    email, email_error = validate_email(settings.admin_email)
+    if email_error:
+        log.error("ADMIN_EMAIL is not valid (%s). Admin was not created.", email_error)
+        return
+    with database.SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+        if user is None:
+            password_error = validate_password(settings.admin_password)
+            if password_error:
+                log.error("ADMIN_PASSWORD is too weak (%s). Admin was not created.", password_error)
+                return
+            db.add(
+                User(
+                    email=email,
+                    full_name=settings.admin_name[:60],
+                    password_hash=hash_password(settings.admin_password),
+                    role=ROLE_ADMIN,
+                    placement_done=True,
+                    level="C2",
+                )
+            )
+            db.commit()
+            log.info("Admin account created for %s", email)
+        elif user.role != ROLE_ADMIN or not user.is_active:
+            user.role = ROLE_ADMIN
+            user.is_active = True
+            db.commit()
+            log.info("Existing account %s was promoted to admin.", email)
+        else:
+            log.info("Admin account %s already exists.", email)
+
+
 def run_startup():
     log.info("=== %s v%s starting (env=%s) ===", settings.app_name, settings.app_version, settings.env)
     if database.engine is None:
@@ -59,6 +100,7 @@ def run_startup():
         try:
             database.init_db()
             log.info("Database tables are ready.")
+            ensure_admin()
             count = record_boot()
             log.info("Startup complete. This is boot #%s.", count)
             return

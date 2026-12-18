@@ -1,0 +1,125 @@
+"""Pages for logged-in learners: dashboard and account settings."""
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import Session
+
+from app.auth import flash, require_user
+from app.constants import LEVEL_INFO
+from app.database import get_db
+from app.models.user import User
+from app.security import (
+    client_ip,
+    clear_failures,
+    hash_password,
+    password_change_blocked,
+    record_attempt,
+    verify_csrf,
+    verify_password,
+)
+from app.validators import validate_name, validate_password
+from app.web import render
+
+router = APIRouter()
+
+# (title, Tamil title, description, phase when it goes live)
+MODULES = [
+    ("Placement Test", "நிலை தேர்வு", "Find your level from A1 to C2.", 4),
+    ("Vocabulary Builder", "சொல்லகராதி", "Daily words with spaced repetition.", 5),
+    ("Grammar Checker", "இலக்கணச் சரிபார்ப்பு", "Find and understand your mistakes.", 6),
+    ("Writing Practice", "எழுத்துப் பயிற்சி", "Write and get a score with feedback.", 6),
+    ("Reading Practice", "வாசிப்புப் பயிற்சி", "Passages that match your level.", 7),
+    ("Mistake Tracker", "தவறு கண்காணிப்பு", "Weak topics and the next lessons for you.", 8),
+]
+
+
+@router.get("/dashboard")
+def dashboard(request: Request, user: User = Depends(require_user)):
+    level_en, level_ta = LEVEL_INFO.get(user.level, LEVEL_INFO["A1"])
+    context = {
+        "active": "dashboard",
+        "user": user,
+        "level_en": level_en,
+        "level_ta": level_ta,
+        "xp_level": user.xp // 100 + 1,  # simple XP level: every 100 XP is one level
+        "xp_into": user.xp % 100,
+        "modules": MODULES,
+    }
+    return render(request, "dashboard.html", context)
+
+
+def _account_page(request, user, name_value=None, profile_errors=None, pw_errors=None, status=200):
+    return render(
+        request,
+        "account.html",
+        {
+            "active": "account",
+            "user": user,
+            "name_value": user.full_name if name_value is None else name_value,
+            "profile_errors": profile_errors or {},
+            "pw_errors": pw_errors or {},
+        },
+        status_code=status,
+    )
+
+
+@router.get("/account")
+def account(request: Request, user: User = Depends(require_user)):
+    return _account_page(request, user)
+
+
+@router.post("/account/profile")
+def update_profile(
+    request: Request,
+    full_name: str = Form(""),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    verify_csrf(request, csrf_token)
+    name, error = validate_name(full_name)
+    if error:
+        return _account_page(request, user, name_value=name, profile_errors={"full_name": error}, status=400)
+    row = db.get(User, user.id)
+    row.full_name = name
+    db.commit()
+    flash(request, "Your name was updated.", "success")
+    return RedirectResponse("/account", status_code=303)
+
+
+@router.post("/account/password")
+def change_password(
+    request: Request,
+    current_password: str = Form(""),
+    new_password: str = Form(""),
+    confirm: str = Form(""),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    verify_csrf(request, csrf_token)
+    if password_change_blocked(db, user.id):
+        return _account_page(
+            request, user,
+            pw_errors={"form": "Too many wrong attempts. Please wait 15 minutes and try again."}, status=429,
+        )
+    row = db.get(User, user.id)
+    if not verify_password(current_password[:128], row.password_hash):
+        record_attempt(db, "password", client_ip(request), str(user.id), False)
+        return _account_page(request, user, pw_errors={"current_password": "Your current password is not correct."}, status=400)
+
+    errors = {}
+    error = validate_password(new_password)
+    if error:
+        errors["new_password"] = error
+    elif new_password != confirm:
+        errors["confirm"] = "The two passwords are not the same."
+    elif new_password == current_password:
+        errors["new_password"] = "The new password must be different from the old one."
+    if errors:
+        return _account_page(request, user, pw_errors=errors, status=400)
+
+    row.password_hash = hash_password(new_password)
+    db.commit()
+    clear_failures(db, "password", str(user.id))
+    flash(request, "Your password was changed.", "success")
+    return RedirectResponse("/account", status_code=303)

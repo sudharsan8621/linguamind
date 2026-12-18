@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, csrf %}
+{% block title %}Register{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/register.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+  <div class="container">
+    <div class="card auth-card">
+      <h1>Create your account</h1>
+      <p class="auth-ta tamil">இலவசமாகப் பதிவு செய்து ஆங்கிலம் கற்கத் தொடங்குங்கள்.</p>
+
+      {% if errors.form %}<div class="alert alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+      <form method="post" action="/register" class="auth-form">
+        {{ csrf(csrf_token) }}
+        {{ field("Your name (பெயர்)", "full_name", value=form.full_name, error=errors.full_name, autocomplete="name", maxlength=60) }}
+        {{ field("Email (மின்னஞ்சல்)", "email", type="email", value=form.email, error=errors.email, autocomplete="email") }}
+        {{ field("Password (கடவுச்சொல்)", "password", type="password", error=errors.password, autocomplete="new-password", maxlength=128) }}
+        {{ field("Confirm password", "confirm", type="password", error=errors.confirm, autocomplete="new-password", maxlength=128) }}
+
+        <ul class="rules">
+          <li>At least 8 characters</li>
+          <li>At least one letter and one number</li>
+        </ul>
+
+        <button type="submit" class="btn btn-primary btn-block">Create account</button>
+      </form>
+
+      <p class="register-switch">Already have an account? <a href="/login">Login</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

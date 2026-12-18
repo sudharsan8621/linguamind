@@ -1,0 +1,26 @@
+/* Account page only. Colours come from base.css variables. */
+.account-head {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  padding: 24px 0 26px;
+  border-radius: 0 0 24px 24px;
+}
+.account-head h1 { color: var(--white); margin-bottom: 2px; }
+.account-ta { margin: 0; color: var(--rose-100); }
+
+.account-grid { display: grid; gap: 16px; grid-template-columns: 1fr; padding-top: 24px; }
+
+.info-list { list-style: none; margin: 0 0 18px; padding: 0; }
+.info-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rose-100);
+}
+.info-list span { color: var(--rose-900); font-weight: 600; }
+.info-list strong { text-align: right; word-break: break-all; }
+
+@media (min-width: 860px) {
+  .account-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+  .logout-card { grid-column: 1 / -1; }
+}

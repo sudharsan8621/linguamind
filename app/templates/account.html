@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, csrf %}
+{% block title %}Account{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/account.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="account-head">
+  <div class="container">
+    <h1>My account</h1>
+    <p class="tamil account-ta">என் கணக்கு</p>
+  </div>
+</section>
+
+<div class="container account-grid">
+  <section class="card">
+    <h2>Profile</h2>
+    <ul class="info-list">
+      <li><span>Email</span><strong>{{ user.email }}</strong></li>
+      <li><span>Role</span><strong>{{ user.role|capitalize }}</strong></li>
+      <li><span>Level</span><strong>{{ user.level }}</strong></li>
+      <li><span>Member since</span><strong>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '-' }}</strong></li>
+    </ul>
+    <form method="post" action="/account/profile">
+      {{ csrf(csrf_token) }}
+      {{ field("Your name (பெயர்)", "full_name", value=name_value, error=profile_errors.full_name, autocomplete="name", maxlength=60) }}
+      <button type="submit" class="btn btn-primary btn-block">Save name</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Change password</h2>
+    <p class="tamil muted">கடவுச்சொல்லை மாற்ற</p>
+    {% if pw_errors.form %}<div class="alert alert-error" role="alert">{{ pw_errors.form }}</div>{% endif %}
+    <form method="post" action="/account/password">
+      {{ csrf(csrf_token) }}
+      {{ field("Current password", "current_password", type="password", error=pw_errors.current_password, autocomplete="current-password", maxlength=128) }}
+      {{ field("New password", "new_password", type="password", error=pw_errors.new_password, autocomplete="new-password", maxlength=128, hint="At least 8 characters with a letter and a number.") }}
+      {{ field("Confirm new password", "confirm", type="password", error=pw_errors.confirm, autocomplete="new-password", maxlength=128) }}
+      <button type="submit" class="btn btn-primary btn-block">Change password</button>
+    </form>
+  </section>
+
+  <section class="card logout-card">
+    <h2>Log out</h2>
+    <p>Finished for today? Your progress is saved.</p>
+    <form method="post" action="/logout">
+      {{ csrf(csrf_token) }}
+      <button type="submit" class="btn btn-soft btn-block">Logout</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
