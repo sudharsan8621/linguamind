@@ -1,0 +1,31 @@
+/* Vocabulary home page only. Colours come from base.css variables. */
+.vh-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  padding: 28px 0 32px;
+  border-radius: 0 0 24px 24px;
+}
+.vh-ta { margin: 0; color: var(--rose-100); font-size: 1.1rem; }
+.vh-hero h1 { color: var(--white); margin-bottom: 8px; }
+.vh-lead { margin: 0; color: var(--rose-50); max-width: 560px; }
+
+.vh-wrap { max-width: 760px; }
+.vh-ta-text { color: var(--rose-600); font-weight: 600; }
+.vh-today { border-left: 6px solid var(--rose-600); }
+
+.vh-actions { display: grid; gap: 10px; margin-top: 14px; }
+.vh-actions form { margin: 0; }
+.vh-big { width: 100%; min-height: 52px; font-size: 1.05rem; text-align: center; }
+
+.vh-chart { overflow-x: auto; }
+.vh-chart svg { max-width: 100%; height: auto; }
+
+.vh-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.vh-links { display: grid; gap: 10px; margin-top: 14px; }
+.vh-links .btn { min-height: 48px; text-align: center; }
+
+@media (min-width: 640px) {
+  .vh-hero { padding: 40px 0 44px; }
+  .vh-actions { grid-template-columns: 1fr 1fr; }
+  .vh-links { grid-template-columns: 1fr 1fr; }
+}

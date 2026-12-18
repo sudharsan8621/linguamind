@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Review card{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/vocab_review.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<div class="container vr-wrap">
+  <p class="vr-count">Cards due: <strong>{{ due }}</strong></p>
+
+  <article class="card vr-card">
+    <p class="vr-label">{% if reveal %}Meaning{% else %}What does this word mean?{% endif %}</p>
+    <h1 class="vr-word">{{ word.word }}</h1>
+    <p class="vr-meta"><span class="badge">{{ word.pos }}</span> <span class="level-pill">{{ word.level }}</span></p>
+    <p class="vr-pron tamil">{{ word.pronunciation_ta }}</p>
+
+    {% if reveal %}
+    <div class="vr-answer">
+      <p class="vr-meaning tamil">{{ word.tamil }}</p>
+      {% if word.example %}<p class="vr-example">"{{ word.example }}"</p>{% endif %}
+    </div>
+
+    <form method="post" action="/vocab/grade" class="vr-form">
+      {{ csrf(csrf_token) }}
+      <input type="hidden" name="word_id" value="{{ word.id }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <p class="vr-ask">How well did you remember it?</p>
+      <div class="vr-grades">
+        {% for p in previews %}
+        <button type="submit" name="grade" value="{{ p.key }}" class="btn vr-grade vr-{{ p.key }}">
+          <span class="vr-grade-name">{{ p.label }}</span>
+          <span class="vr-grade-ta tamil">{{ p.tamil }}</span>
+          <span class="vr-grade-when">{{ p.when }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <p class="vr-note muted">The small text shows when the word comes back.</p>
+    </form>
+    {% else %}
+    <a class="btn btn-primary vr-show" href="/vocab/review?show=1">Show meaning</a>
+    <p class="vr-tamil tamil">சொல்லின் பொருளை நினைத்துப் பார்த்து, பிறகு அழுத்துங்கள்.</p>
+    {% endif %}
+  </article>
+
+  <p class="vr-leave"><a href="/vocab">Stop and go back</a></p>
+</div>
+{% endblock %}

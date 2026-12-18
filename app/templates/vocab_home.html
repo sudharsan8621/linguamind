@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Vocabulary Builder{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/vocab_home.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="vh-hero">
+  <div class="container">
+    <p class="vh-ta tamil">சொல்லகராதி</p>
+    <h1>Vocabulary Builder</h1>
+    <p class="vh-lead">Learn {{ daily_new }} new words every day. LinguaMind shows each word again just before you forget it.</p>
+  </div>
+</section>
+
+<div class="container vh-wrap">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-num">{{ stats.due }}</span>
+        <span class="stat-label">Cards due</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ stats.new }}</span>
+        <span class="stat-label">New</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ stats.learning }}</span>
+        <span class="stat-label">Learning</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ stats.mastered }}</span>
+        <span class="stat-label">Mastered</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card vh-today">
+      <h2>Today</h2>
+      {% set pct = [stats.introduced_today * 100 // daily_new, 100] | min %}
+      <p class="muted">{{ stats.introduced_today }} new word{{ '' if stats.introduced_today == 1 else 's' }} added · {{ stats.reviewed_today }} card{{ '' if stats.reviewed_today == 1 else 's' }} reviewed</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ pct }}%"></div>
+      </div>
+      <p class="tamil vh-ta-text">தினமும் {{ daily_new }} புதிய சொற்கள் கற்போம்.</p>
+
+      <div class="vh-actions">
+        {% if stats.due > 0 %}
+        <a class="btn btn-primary vh-big" href="/vocab/review">Start review ({{ stats.due }} due)</a>
+        {% endif %}
+
+        {% if stats.introduced_today == 0 %}
+        <form method="post" action="/vocab/new">
+          {{ csrf(csrf_token) }}
+          <button type="submit" class="btn {{ 'btn-soft' if stats.due > 0 else 'btn-primary' }} vh-big">Get today's words</button>
+        </form>
+        {% else %}
+        <a class="btn btn-soft vh-big" href="/vocab/today">See today's words</a>
+          {% if stats.can_add_more %}
+        <form method="post" action="/vocab/new">
+          {{ csrf(csrf_token) }}
+          <input type="hidden" name="more" value="1">
+          <button type="submit" class="btn btn-soft vh-big">Learn {{ daily_new }} more words</button>
+        </form>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% if not stats.can_add_more %}
+      <p class="muted">You reached today's limit of {{ max_new }} new words. Come back tomorrow!</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if chart %}
+  <section class="section">
+    <div class="card">
+      <h2>Your words by stage</h2>
+      <div class="vh-chart">{{ chart|safe }}</div>
+      <p class="muted">Mastered means the next review is 3 weeks or more away.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card">
+      <h2>How it works</h2>
+      <ol class="vh-steps">
+        <li>See the English word and its pronunciation in Tamil letters.</li>
+        <li>Think of the meaning, then press <strong>Show meaning</strong>.</li>
+        <li>Choose <strong>Again, Hard, Good</strong> or <strong>Easy</strong>. Easy words come back after a longer time.</li>
+      </ol>
+      <p class="muted">Your level is {{ user.level }} ({{ level_en }}), so new words come from that level first. <span class="tamil">{{ level_ta }}</span></p>
+      <div class="vh-links">
+        <a class="btn btn-soft" href="/vocab/words">My words ({{ stats.total }})</a>
+        <a class="btn btn-soft" href="/dashboard">Back to dashboard</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

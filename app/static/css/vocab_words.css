@@ -1,0 +1,61 @@
+/* My words list page only. Colours come from base.css variables. */
+.vw-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  padding: 28px 0 32px;
+  border-radius: 0 0 24px 24px;
+}
+.vw-ta { margin: 0; color: var(--rose-100); font-size: 1.1rem; }
+.vw-hero h1 { color: var(--white); margin-bottom: 8px; }
+.vw-lead { margin: 0; color: var(--rose-50); }
+
+.vw-wrap { max-width: 900px; padding-top: 18px; padding-bottom: 24px; }
+
+.vw-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.vw-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--rose-100);
+  color: var(--rose-700);
+  font-weight: 600;
+  text-decoration: none;
+}
+.vw-chip:hover { background: var(--rose-200); }
+.vw-chip.active { background: var(--rose-600); color: var(--white); }
+
+.vw-list { display: grid; gap: 12px; }
+.vw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vw-english { margin: 0; color: var(--rose-900); word-break: break-word; }
+.vw-meta { margin: 6px 0; }
+.vw-tamil { margin: 0 0 2px; font-size: 1.15rem; font-weight: 700; color: var(--rose-900); }
+.vw-pron { margin: 0 0 6px; color: var(--rose-600); }
+.vw-small { margin: 0; font-size: 0.9rem; }
+
+.vw-status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.vw-new { background: var(--rose-100); color: var(--rose-700); }
+.vw-learning { background: var(--rose-300); color: var(--rose-900); }
+.vw-mastered { background: var(--rose-600); color: var(--white); }
+
+.vw-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0; }
+.vw-pager .btn { min-height: 46px; }
+.vw-page { color: var(--rose-900); font-weight: 600; text-align: center; }
+.vw-disabled { opacity: 0.5; pointer-events: none; }
+
+.vw-empty { text-align: center; }
+.vw-back { margin: 18px 0 0; }
+.vw-back .btn { width: 100%; min-height: 50px; text-align: center; }
+
+@media (min-width: 640px) {
+  .vw-hero { padding: 40px 0 44px; }
+  .vw-list { grid-template-columns: 1fr 1fr; }
+  .vw-back .btn { width: auto; }
+}

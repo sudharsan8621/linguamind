@@ -1,0 +1,34 @@
+/* Today's words page only. Colours come from base.css variables. */
+.vt-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  padding: 28px 0 32px;
+  border-radius: 0 0 24px 24px;
+}
+.vt-ta { margin: 0; color: var(--rose-100); font-size: 1.1rem; }
+.vt-hero h1 { color: var(--white); margin-bottom: 8px; }
+.vt-lead { margin: 0; color: var(--rose-50); }
+
+.vt-wrap { max-width: 760px; }
+.vt-list { display: grid; gap: 14px; }
+.vt-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.vt-english { margin: 0; color: var(--rose-900); word-break: break-word; }
+.vt-pron { margin: 0 0 4px; color: var(--rose-600); font-weight: 600; }
+.vt-meaning { margin: 0 0 8px; font-size: 1.25rem; color: var(--rose-900); font-weight: 700; }
+.vt-example {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--rose-50);
+  border-left: 4px solid var(--rose-300);
+  border-radius: 8px;
+  color: var(--text);
+  font-style: italic;
+}
+
+.vt-actions { display: grid; gap: 10px; }
+.vt-actions .btn { min-height: 52px; text-align: center; }
+
+@media (min-width: 640px) {
+  .vt-hero { padding: 40px 0 44px; }
+  .vt-actions { grid-template-columns: 1fr 1fr; max-width: 520px; }
+}

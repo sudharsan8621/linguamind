@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Today's words{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/vocab_today.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="vt-hero">
+  <div class="container">
+    <p class="vt-ta tamil">இன்றைய சொற்கள்</p>
+    <h1>Today's words</h1>
+    <p class="vt-lead">Read each word and say it aloud. Then start the review.</p>
+  </div>
+</section>
+
+<div class="container vt-wrap">
+  <section class="section">
+    <div class="vt-list">
+      {% for word in words %}
+      <article class="card vt-word">
+        <div class="vt-top">
+          <h2 class="vt-english">{{ word.word }}</h2>
+          <span class="badge">{{ word.pos }}</span>
+          <span class="level-pill">{{ word.level }}</span>
+        </div>
+        <p class="vt-pron tamil">{{ word.pronunciation_ta }}</p>
+        <p class="vt-meaning tamil">{{ word.tamil }}</p>
+        {% if word.example %}<p class="vt-example">"{{ word.example }}"</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="vt-actions">
+      {% if due > 0 %}
+      <a class="btn btn-primary" href="/vocab/review">Start review ({{ due }} due)</a>
+      {% endif %}
+      <a class="btn btn-soft" href="/vocab">Back to Vocabulary</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

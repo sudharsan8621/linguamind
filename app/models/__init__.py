@@ -5,6 +5,7 @@ from app.models.learning import Interaction, PlacementSession  # noqa: F401
 from app.models.login_attempt import LoginAttempt  # noqa: F401
 from app.models.ml_model import ModelVersion  # noqa: F401
 from app.models.user import User  # noqa: F401
+from app.models.vocab import WordProgress  # noqa: F401
 
 __all__ = [
     "AppMeta",
@@ -18,4 +19,5 @@ __all__ = [
     "Question",
     "User",
     "Word",
+    "WordProgress",
 ]

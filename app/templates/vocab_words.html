@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}My words{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/vocab_words.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="vw-hero">
+  <div class="container">
+    <p class="vw-ta tamil">என் சொற்கள்</p>
+    <h1>My words</h1>
+    <p class="vw-lead">{{ total }} word{{ '' if total == 1 else 's' }} in this list.</p>
+  </div>
+</section>
+
+<div class="container vw-wrap">
+  <nav class="vw-filters" aria-label="Filter words">
+    {% for f in filters %}
+    <a class="vw-chip {% if f == status %}active{% endif %}" href="/vocab/words?status={{ f }}">{{ f|capitalize }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if items %}
+  <div class="vw-list">
+    {% for item in items %}
+    <article class="card vw-item">
+      <div class="vw-top">
+        <h2 class="vw-english">{{ item.word }}</h2>
+        <span class="vw-status vw-{{ item.status }}">{{ item.status }}</span>
+      </div>
+      <p class="vw-meta"><span class="badge">{{ item.pos }}</span> <span class="level-pill">{{ item.level }}</span></p>
+      <p class="vw-tamil tamil">{{ item.tamil }}</p>
+      <p class="vw-pron tamil">{{ item.pronunciation }}</p>
+      <p class="vw-small muted">Next review: {{ item.due }} · Reviews: {{ item.reviews }} · Forgotten: {{ item.lapses }}</p>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if pages > 1 %}
+  <nav class="vw-pager" aria-label="Pages">
+    {% if page > 1 %}
+    <a class="btn btn-soft" href="/vocab/words?status={{ status }}&page={{ page - 1 }}">Previous</a>
+    {% else %}
+    <span class="btn btn-soft vw-disabled" aria-disabled="true">Previous</span>
+    {% endif %}
+    <span class="vw-page">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}
+    <a class="btn btn-soft" href="/vocab/words?status={{ status }}&page={{ page + 1 }}">Next</a>
+    {% else %}
+    <span class="btn btn-soft vw-disabled" aria-disabled="true">Next</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="card vw-empty">
+    <p>No words here yet.</p>
+    <p class="tamil muted">இந்தப் பட்டியலில் இன்னும் சொற்கள் இல்லை.</p>
+  </div>
+  {% endif %}
+
+  <p class="vw-back"><a class="btn btn-primary" href="/vocab">Back to Vocabulary</a></p>
+</div>
+{% endblock %}

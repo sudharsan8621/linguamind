@@ -1,0 +1,59 @@
+/* Vocabulary review card page only. Colours come from base.css variables. */
+.vr-wrap { max-width: 640px; margin: 0 auto; padding-top: 18px; padding-bottom: 24px; }
+.vr-count { margin: 0 0 12px; color: var(--rose-900); text-align: center; }
+
+.vr-card { text-align: center; padding-top: 24px; padding-bottom: 24px; }
+.vr-label { margin: 0 0 8px; color: var(--rose-700); font-weight: 600; }
+.vr-word { margin: 0 0 8px; font-size: 2.4rem; color: var(--rose-900); word-break: break-word; }
+.vr-meta { margin: 0 0 6px; }
+.vr-pron { margin: 0 0 18px; color: var(--rose-600); font-size: 1.15rem; font-weight: 600; }
+
+.vr-show { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.vr-tamil { color: var(--rose-600); margin: 14px 0 0; }
+
+.vr-answer {
+  background: var(--rose-50);
+  border: 1px solid var(--rose-100);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 18px;
+}
+.vr-meaning { margin: 0 0 8px; font-size: 1.5rem; font-weight: 700; color: var(--rose-900); }
+.vr-example { margin: 0; color: var(--text); font-style: italic; }
+
+.vr-form { margin: 0; }
+.vr-ask { margin: 0 0 10px; font-weight: 600; color: var(--rose-900); }
+.vr-grades { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vr-grade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 10px 8px;
+  border: 2px solid var(--rose-300);
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.vr-grade-name { font-weight: 700; font-size: 1.05rem; }
+.vr-grade-ta { font-size: 0.85rem; }
+.vr-grade-when { font-size: 0.8rem; opacity: 0.9; }
+
+.vr-again { background: var(--white); color: var(--rose-700); border-color: var(--rose-300); }
+.vr-hard { background: var(--rose-100); color: var(--rose-700); border-color: var(--rose-200); }
+.vr-good { background: var(--rose-500); color: var(--white); border-color: var(--rose-500); }
+.vr-easy { background: var(--rose-600); color: var(--white); border-color: var(--rose-600); }
+.vr-again:hover { background: var(--rose-50); border-color: var(--rose-500); }
+.vr-hard:hover { background: var(--rose-200); }
+.vr-good:hover, .vr-easy:hover { background: var(--rose-700); border-color: var(--rose-700); }
+.vr-grade:focus-visible { outline: 3px solid var(--rose-300); outline-offset: 2px; }
+
+.vr-note { margin: 12px 0 0; font-size: 0.9rem; }
+.vr-leave { text-align: center; margin: 16px 0 0; }
+
+@media (min-width: 640px) {
+  .vr-grades { grid-template-columns: repeat(4, 1fr); }
+  .vr-word { font-size: 3rem; }
+}
