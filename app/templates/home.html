@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/home.css?v={{ app_version }}">{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="hero-tag">AI English Learning Platform</span>
+    <h1>LinguaMind</h1>
+    <p class="hero-ta tamil">தமிழ் பேசுபவர்களுக்கான ஆங்கிலக் கற்றல் தளம்</p>
+    <p class="hero-text">
+      Learn English step by step with lessons that adapt to your level. All AI models run privately
+      inside this project, with no external AI service.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-light" href="#status">System status</a>
+      <a class="btn btn-ghost" href="#features">See features</a>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <section id="status" class="section">
+    <h2>System status</h2>
+    <div class="card">
+      <ul class="status-list">
+        <li class="status-row">
+          <span class="status-label">Web app</span>
+          <span class="badge badge-ok">Running</span>
+        </li>
+        <li class="status-row">
+          <span class="status-label">Database (Neon PostgreSQL)</span>
+          {% if db.ok %}
+            <span class="badge badge-ok">Connected</span>
+          {% else %}
+            <span class="badge badge-error">Unavailable</span>
+          {% endif %}
+        </li>
+        {% if db.ok %}
+        <li class="status-row">
+          <span class="status-label">Database response time</span>
+          <span class="status-value">{{ "%.0f"|format(db.latency_ms) }} ms</span>
+        </li>
+        {% endif %}
+        <li class="status-row">
+          <span class="status-label">Environment</span>
+          <span class="status-value">{{ env }}</span>
+        </li>
+        <li class="status-row">
+          <span class="status-label">Version</span>
+          <span class="status-value">{{ app_version }}</span>
+        </li>
+        {% if boot %}
+        <li class="status-row">
+          <span class="status-label">Server starts recorded</span>
+          <span class="status-value">{{ boot.boot_count }}</span>
+        </li>
+        <li class="status-row">
+          <span class="status-label">Last start (UTC)</span>
+          <span class="status-value">{{ boot.last_boot_at[:16] }}</span>
+        </li>
+        {% endif %}
+        <li class="status-row">
+          <span class="status-label">Server time (UTC)</span>
+          <span class="status-value">{{ now.strftime('%Y-%m-%d %H:%M') }}</span>
+        </li>
+      </ul>
+      {% if not db.ok %}
+      <div class="alert alert-error">
+        The database is not reachable ({{ db.detail }}). Check the <strong>DATABASE_URL</strong> value in
+        Render, under Environment, and look at the Render logs.
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <h2>What you will be able to do</h2>
+    <p class="muted">These features are being built phase by phase.</p>
+    <div class="grid">
+      {% for f in features %}
+      <article class="card feature">
+        <div class="feature-top">
+          <h3>{{ f.title }}</h3>
+          <span class="badge">Phase {{ f.phase }}</span>
+        </div>
+        <p class="feature-ta tamil">{{ f.tamil }}</p>
+        <p>{{ f.text }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="roadmap" class="section">
+    <h2>Build progress</h2>
+    <div class="card">
+      <p class="progress-caption">Phase {{ current_phase }} of {{ phases|length }} · {{ progress }}%</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ progress }}%"></div>
+      </div>
+      <ol class="phase-list">
+        {% for number, title in phases %}
+        <li class="phase-item">
+          <span class="phase-no">{{ number }}</span>
+          <span class="phase-title">{{ title }}</span>
+          {% if number < current_phase %}
+            <span class="badge badge-ok">Done</span>
+          {% elif number == current_phase %}
+            <span class="badge badge-ok">Live now</span>
+          {% else %}
+            <span class="badge">Planned</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+</div>
+{% endblock %}

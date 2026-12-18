@@ -1,0 +1,80 @@
+/* Home page only. Colours come from the variables defined in base.css. */
+
+/* ---------- Hero ---------- */
+.hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  padding: 36px 0 44px;
+  border-radius: 0 0 24px 24px;
+}
+.hero-inner { text-align: center; }
+.hero-tag {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 4px 14px;
+  border: 1px solid var(--rose-200);
+  border-radius: 999px;
+  background: var(--rose-600);
+  color: var(--rose-50);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.hero h1 { color: var(--white); font-size: 2.4rem; margin-bottom: 8px; }
+.hero-ta { font-size: 1.15rem; color: var(--rose-100); margin-bottom: 12px; }
+.hero-text { max-width: 560px; margin: 0 auto 22px; color: var(--rose-50); }
+.hero-actions { display: flex; flex-direction: column; gap: 12px; max-width: 360px; margin: 0 auto; }
+
+.btn-light { background: var(--white); color: var(--rose-700); }
+.btn-light:hover { background: var(--rose-100); color: var(--rose-700); }
+.btn-ghost { background: transparent; color: var(--white); border-color: var(--white); }
+.btn-ghost:hover { background: var(--rose-700); color: var(--white); }
+
+/* ---------- System status ---------- */
+.status-list { list-style: none; margin: 0; padding: 0; }
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rose-100);
+}
+.status-row:last-child { border-bottom: 0; }
+.status-label { font-weight: 600; color: var(--rose-900); }
+.status-value { text-align: right; word-break: break-word; }
+
+/* ---------- Feature cards ---------- */
+.feature-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.feature-top h3 { margin-bottom: 4px; }
+.feature-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
+.feature p:last-child { margin-bottom: 0; }
+
+/* ---------- Roadmap ---------- */
+.progress-caption { font-weight: 700; color: var(--rose-900); margin-bottom: 8px; }
+.phase-list { list-style: none; margin: 18px 0 0; padding: 0; }
+.phase-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rose-100);
+}
+.phase-item:last-child { border-bottom: 0; }
+.phase-no {
+  flex: 0 0 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--rose-100);
+  color: var(--rose-700);
+  font-weight: 800;
+}
+.phase-title { flex: 1; }
+
+@media (min-width: 640px) {
+  .hero { padding: 56px 0 64px; }
+  .hero h1 { font-size: 3.2rem; }
+  .hero-actions { flex-direction: row; justify-content: center; max-width: none; }
+  .hero-actions .btn { min-width: 190px; }
+}

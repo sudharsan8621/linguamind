@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Secrets and local config
+.env
+.env.*
+
+# Trained model files (models live in the database, never only on disk)
+*.joblib
+*.pkl
+
+# Helper files used only on my PC
+code.txt
+split.js
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
