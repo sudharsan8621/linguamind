@@ -23,7 +23,7 @@ from app.web import render
 router = APIRouter()
 
 # Modules up to this phase are live. Bump it when a new phase goes online.
-LIVE_PHASE = 5
+LIVE_PHASE = 6
 
 # (title, Tamil title, description, phase when it goes live)
 MODULES = [

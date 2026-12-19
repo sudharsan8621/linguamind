@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Writing Practice - {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/writing_home.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="wh-hero">
+  <div class="container">
+    <p class="wh-tamil">எழுத்துப் பயிற்சி</p>
+    <h1>Writing Practice</h1>
+    <p class="wh-lead">Pick a topic and write. You get a score for grammar, vocabulary range, sentence variety and length, with tips to improve.</p>
+  </div>
+</section>
+
+<div class="container wh-wrap">
+  {% if total %}
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-num">{{ total }}</div><div class="stat-label">Writings</div></div>
+      <div class="stat"><div class="stat-num">{{ best }}</div><div class="stat-label">Best score</div></div>
+      <div class="stat"><div class="stat-num">{{ average }}</div><div class="stat-label">Average</div></div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card">
+      <h2 class="wh-h2">Write your answer</h2>
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      <form method="post" action="/writing/submit">
+        {{ csrf(csrf_token) }}
+        <fieldset class="wh-prompts">
+          <legend>Choose a topic <span class="wh-ta">(தலைப்பைத் தேர்ந்தெடுங்கள்)</span></legend>
+          {% for p in prompts %}
+          <label class="wh-prompt" for="prompt{{ loop.index0 }}">
+            <input type="radio" id="prompt{{ loop.index0 }}" name="prompt" value="{{ loop.index0 }}" {% if loop.index0 == selected %}checked{% endif %}>
+            <span><strong>{{ p.text }}</strong><br><span class="wh-ta">{{ p.tamil }}</span></span>
+          </label>
+          {% endfor %}
+        </fieldset>
+        <div class="field">
+          <label for="text">Your writing <span class="wh-ta">(உங்கள் எழுத்து)</span></label>
+          <textarea id="text" name="text" rows="10" maxlength="{{ max_chars }}" required placeholder="Write at least {{ min_words }} words. Aim for about 100 words.">{{ text }}</textarea>
+          <p class="field-hint">At least {{ min_words }} words, up to {{ max_chars }} characters. Longer, varied writing gets a better score.</p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Score my writing</button>
+      </form>
+    </div>
+  </section>
+
+  {% if chart %}
+  <section class="section">
+    <div class="card wh-chart">{{ chart|safe }}</div>
+  </section>
+  {% endif %}
+
+  {% if recent %}
+  <section class="section">
+    <div class="card">
+      <h2 class="wh-h2">Recent writings</h2>
+      <ul class="wh-recent">
+        {% for r in recent %}
+        <li>
+          <a href="/writing/result/{{ r.id }}">
+            <span class="wh-prev">{{ r.preview }}</span>
+            <span class="wh-meta">
+              <span class="badge">{{ r.score }} / 100</span>
+              <span class="wh-when">{{ r.words }} words &middot; {{ r.when }}</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  <p class="wh-back">
+    <a class="btn btn-soft btn-sm" href="/grammar">Grammar Checker</a>
+    <a class="btn btn-soft btn-sm" href="/dashboard">Back to dashboard</a>
+  </p>
+</div>
+{% endblock %}

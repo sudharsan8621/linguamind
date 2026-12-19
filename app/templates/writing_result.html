@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Writing Result - {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/writing_result.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="wr-hero">
+  <div class="container">
+    <p class="wr-tamil">எழுத்துப் பயிற்சி முடிவு</p>
+    <div class="wr-score"><span class="wr-score-num">{{ score|round|int }}</span><span class="wr-score-max">/ 100</span></div>
+    <h1>{{ grade }} <span class="wr-grade-ta">{{ grade_tamil }}</span></h1>
+    <p class="wr-lead">{{ words }} words &middot; {{ sentences }} sentences{% if previous_avg is not none %} &middot; your earlier average: {{ previous_avg|round|int }}{% endif %}</p>
+    {% if xp %}<span class="wr-xp">+{{ xp }} XP</span>{% endif %}
+  </div>
+</section>
+
+<div class="container wr-wrap">
+  <section class="section">
+    <div class="card">
+      <h2 class="wr-h2">Score details</h2>
+      {% for p in parts %}
+      <div class="wr-part">
+        <div class="wr-part-top"><span>{{ p.name }} <span class="wr-ta">{{ p.tamil }}</span></span><strong>{{ p.value }}</strong></div>
+        <div class="wr-bar"><div class="wr-bar-fill" style="width: {{ p.value }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2 class="wr-h2">Feedback <span class="wr-ta">(கருத்துகள்)</span></h2>
+      <ul class="wr-fb">
+        {% for f in feedback %}
+        <li class="{{ 'wr-fb-good' if f.good else 'wr-fb-todo' }}">
+          <span class="wr-fb-icon">{{ '&#10003;'|safe if f.good else '&#9998;'|safe }}</span>
+          <span><span class="wr-fb-text">{{ f.text }}</span><br><span class="wr-ta">{{ f.tamil }}</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2 class="wr-h2">Your text</h2>
+      <p class="wr-topic">Topic: {{ prompt.text }}</p>
+      <p class="wr-text">{% for seg in segments %}{% if seg.n %}<mark class="wr-mark">{{ seg.text }}<sup>{{ seg.n }}</sup></mark>{% else %}{{ seg.text }}{% endif %}{% endfor %}</p>
+      <p class="wr-when">{{ when }}</p>
+    </div>
+  </section>
+
+  {% if issues %}
+  <section class="section">
+    <div class="card wr-fixed">
+      <h2 class="wr-h2">Corrected text <span class="wr-ta">(சரியான வடிவம்)</span></h2>
+      <p class="wr-text">{{ corrected }}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="wr-h2 wr-h2-out">Grammar notes</h2>
+    {% for i in issues %}
+    <div class="card wr-issue">
+      <div class="wr-issue-top">
+        <span class="wr-num">{{ loop.index }}</span>
+        <span class="wr-change"><del>{{ i.wrong }}</del> <span class="wr-arrow">&rarr;</span> <strong>{% if i.fix %}{{ i.fix }}{% else %}(remove){% endif %}</strong></span>
+        <span class="badge">{{ i.cat_name }}</span>
+      </div>
+      <p class="wr-msg">{{ i.message }}</p>
+      {% if i.tamil %}<p class="wr-tamil-hint">{{ i.tamil }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if chart %}
+  <section class="section">
+    <div class="card wr-chart">{{ chart|safe }}</div>
+  </section>
+  {% endif %}
+
+  <p class="wr-model">Scored by the {{ 'learning model' if source == 'model' else 'scoring rubric' }}{% if version %} (model v{{ version }}){% endif %}.</p>
+
+  <div class="wr-actions">
+    <a class="btn btn-primary" href="/writing">Write again</a>
+    <a class="btn btn-soft" href="/grammar">Grammar Checker</a>
+    <a class="btn btn-soft" href="/dashboard">Dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Grammar Checker - {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/grammar_home.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="gh-hero">
+  <div class="container">
+    <p class="gh-tamil">இலக்கணச் சரிபார்ப்பு</p>
+    <h1>Grammar Checker</h1>
+    <p class="gh-lead">Write English sentences. I find the mistakes, explain them simply, and show the right way.</p>
+  </div>
+</section>
+
+<div class="container gh-wrap">
+  <section class="section">
+    <div class="card">
+      <h2 class="gh-h2">Check your text</h2>
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      <form method="post" action="/grammar/check">
+        {{ csrf(csrf_token) }}
+        <div class="field">
+          <label for="text">Your English text <span class="gh-ta">(உங்கள் ஆங்கில எழுத்து)</span></label>
+          <textarea id="text" name="text" rows="7" maxlength="{{ max_text }}" required placeholder="Example: Yesterday she go to the market. I have a apple.">{{ text }}</textarea>
+          <p class="field-hint">Up to {{ max_text }} characters. One sentence or a short paragraph is fine.</p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Check grammar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2 class="gh-h2">What I check</h2>
+      <ul class="gh-cats">
+        {% for key, info in categories.items() %}
+        <li><span class="badge">{{ info[0] }}</span> <span class="gh-ta">{{ info[1] }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {% if total %}
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-num">{{ total }}</div><div class="stat-label">Checks done</div></div>
+      <div class="stat"><div class="stat-num">{{ mistakes }}</div><div class="stat-label">Mistakes found</div></div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if chart %}
+  <section class="section">
+    <div class="card gh-chart">{{ chart|safe }}</div>
+  </section>
+  {% endif %}
+
+  {% if recent %}
+  <section class="section">
+    <div class="card">
+      <h2 class="gh-h2">Recent checks</h2>
+      <ul class="gh-recent">
+        {% for r in recent %}
+        <li>
+          <a href="/grammar/result/{{ r.id }}">
+            <span class="gh-prev">{{ r.preview }}</span>
+            <span class="gh-meta">
+              {% if r.issues %}<span class="badge badge-error">{{ r.issues }} mistake{{ '' if r.issues == 1 else 's' }}</span>
+              {% else %}<span class="badge badge-ok">No mistakes</span>{% endif %}
+              <span class="gh-when">{{ r.when }}</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  <p class="gh-back"><a class="btn btn-soft btn-sm" href="/dashboard">Back to dashboard</a></p>
+</div>
+{% endblock %}

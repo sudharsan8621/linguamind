@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Grammar Result - {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/grammar_result.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="gr-hero">
+  <div class="container">
+    <p class="gr-tamil">இலக்கணச் சரிபார்ப்பு முடிவு</p>
+    <h1>{% if issues %}{{ issues|length }} mistake{{ '' if issues|length == 1 else 's' }} found{% else %}No mistakes found{% endif %}</h1>
+    <p class="gr-lead">
+      {% if issues %}Do not worry - every mistake is a step to learn. Read the notes below.
+      {% else %}Great work! Your text looks correct.{% endif %}
+    </p>
+    {% if xp %}<span class="gr-xp">+{{ xp }} XP</span>{% endif %}
+  </div>
+</section>
+
+<div class="container gr-wrap">
+  <section class="section">
+    <div class="card">
+      <h2 class="gr-h2">Your text</h2>
+      <p class="gr-text">{% for seg in segments %}{% if seg.n %}<mark class="gr-mark">{{ seg.text }}<sup>{{ seg.n }}</sup></mark>{% else %}{{ seg.text }}{% endif %}{% endfor %}</p>
+      <p class="gr-when">{{ when }}</p>
+    </div>
+  </section>
+
+  {% if issues %}
+  <section class="section">
+    <div class="card gr-fixed">
+      <h2 class="gr-h2">Corrected text <span class="gr-ta">(சரியான வடிவம்)</span></h2>
+      <p class="gr-text">{{ corrected }}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="gr-h2 gr-h2-out">What to fix</h2>
+    {% for i in issues %}
+    <div class="card gr-issue">
+      <div class="gr-issue-top">
+        <span class="gr-num">{{ loop.index }}</span>
+        <span class="gr-change"><del>{{ i.wrong }}</del> <span class="gr-arrow">&rarr;</span> <strong>{% if i.fix %}{{ i.fix }}{% else %}(remove){% endif %}</strong></span>
+        <span class="badge">{{ i.cat_name }}</span>
+      </div>
+      <p class="gr-msg">{{ i.message }}</p>
+      {% if i.tamil %}<p class="gr-tamil-hint">{{ i.tamil }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if ml %}
+  <section class="section">
+    <div class="card gr-ml">
+      <h2 class="gr-h2">Model's second opinion</h2>
+      <p class="gr-note">The rules found nothing here, but the learning model thinks these sentences may have a mistake. Please read them again.</p>
+      <ul class="gr-ml-list">
+        {% for m in ml %}
+        <li><span class="gr-ml-s">{{ m.sentence }}</span>
+          <span class="badge">{{ m.name }}</span> <span class="gr-ta">{{ m.tamil }}</span>
+          <span class="gr-conf">{{ m.confidence }}% sure</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if chart %}
+  <section class="section">
+    <div class="card gr-chart">{{ chart|safe }}</div>
+  </section>
+  {% endif %}
+
+  <div class="gr-actions">
+    <a class="btn btn-primary" href="/grammar">Check another text</a>
+    <a class="btn btn-soft" href="/writing">Writing Practice</a>
+    <a class="btn btn-soft" href="/dashboard">Dashboard</a>
+  </div>
+</div>
+{% endblock %}

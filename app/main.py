@@ -12,7 +12,18 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import NeedLogin
 from app.config import settings
-from app.routers import accounts, admin, admin_content, health, learner, pages, placement, vocab
+from app.routers import (
+    accounts,
+    admin,
+    admin_content,
+    grammar,
+    health,
+    learner,
+    pages,
+    placement,
+    vocab,
+    writing,
+)
 from app.startup import run_startup
 from app.web import BASE_DIR, render
 
@@ -73,6 +84,8 @@ app.include_router(accounts.router)
 app.include_router(learner.router)
 app.include_router(placement.router)
 app.include_router(vocab.router)
+app.include_router(grammar.router)
+app.include_router(writing.router)
 app.include_router(admin.router)
 app.include_router(admin_content.router)
 

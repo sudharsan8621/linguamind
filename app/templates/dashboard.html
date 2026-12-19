@@ -88,6 +88,10 @@
         {% elif title == 'Vocabulary Builder' %}
         <p>{% if vocab_due %}<span class="badge">{{ vocab_due }} card{{ '' if vocab_due == 1 else 's' }} due</span>{% else %}<span class="muted">No cards due right now.</span>{% endif %}</p>
         <a class="btn btn-soft btn-sm module-link" href="/vocab">Open</a>
+        {% elif title == 'Grammar Checker' %}
+        <a class="btn btn-soft btn-sm module-link" href="/grammar">Open</a>
+        {% elif title == 'Writing Practice' %}
+        <a class="btn btn-soft btn-sm module-link" href="/writing">Open</a>
         {% endif %}
       </article>
       {% endfor %}
