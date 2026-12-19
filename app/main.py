@@ -16,8 +16,10 @@ from app.routers import (
     accounts,
     admin,
     admin_content,
+    admin_models,
     grammar,
     health,
+    internal,
     learner,
     mistakes,
     pages,
@@ -94,6 +96,8 @@ app.include_router(mistakes.router)
 app.include_router(progress.router)
 app.include_router(admin.router)
 app.include_router(admin_content.router)
+app.include_router(admin_models.router)
+app.include_router(internal.router)
 
 # code -> (title, English message, Tamil message)
 ERROR_TEXT = {

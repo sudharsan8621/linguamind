@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Admin{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="/static/css/admin.css?v={{ app_version }}">{% endblock %}
-
 {% block content %}
 <section class="admin-head">
   <div class="container">
@@ -48,11 +47,11 @@
         <p>Lessons, words, questions, reading passages and their questions.</p>
         <span class="badge badge-ok">Open</span>
       </a>
-      <div class="card admin-link muted-card">
+      <a class="card admin-link" href="/admin/models">
         <h3>Model performance</h3>
         <p>Version history, metrics and manual retraining.</p>
-        <span class="badge">Phase 9</span>
-      </div>
+        <span class="badge badge-ok">Open</span>
+      </a>
     </div>
   </section>
 </div>

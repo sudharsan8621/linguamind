@@ -1,0 +1,96 @@
+name: Daily retrain
+
+on:
+  schedule:
+    # 20:30 UTC = 02:00 IST every day
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Wake up the app (Render free tier cold start)
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          RETRAIN_TOKEN: ${{ secrets.RETRAIN_TOKEN }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$RETRAIN_TOKEN" ]; then
+            echo "Missing secret APP_URL or RETRAIN_TOKEN"
+            exit 1
+          fi
+          BASE="${APP_URL%/}"
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 "$BASE/health" || true)
+            echo "Health check $i -> HTTP ${code:-000}"
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "App did not wake up in time"
+          exit 1
+
+      - name: Start retraining
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          RETRAIN_TOKEN: ${{ secrets.RETRAIN_TOKEN }}
+        run: |
+          BASE="${APP_URL%/}"
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o response.json -w "%{http_code}" --max-time 180 \
+              -X POST -H "X-Retrain-Token: $RETRAIN_TOKEN" "$BASE/internal/retrain" || true)
+            code="${code:-000}"
+            echo "Retrain request $i -> HTTP $code"
+            if [ "$code" = "202" ] || [ "$code" = "200" ]; then
+              cat response.json
+              echo
+              exit 0
+            fi
+            if [ "$code" = "403" ]; then
+              echo "Forbidden: RETRAIN_TOKEN secret does not match the Render env var"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "Could not start retraining"
+          exit 1
+
+      - name: Wait for retraining to finish
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          RETRAIN_TOKEN: ${{ secrets.RETRAIN_TOKEN }}
+        run: |
+          BASE="${APP_URL%/}"
+          # poll every 20 seconds, up to 30 minutes
+          for i in $(seq 1 90); do
+            code=$(curl -s -o status.json -w "%{http_code}" --max-time 120 \
+              -H "X-Retrain-Token: $RETRAIN_TOKEN" "$BASE/internal/retrain/status" || true)
+            code="${code:-000}"
+            if [ "$code" = "403" ]; then
+              echo "Forbidden while polling status"
+              exit 1
+            fi
+            if [ "$code" = "200" ]; then
+              state=$(python3 -c 'import json; print(json.load(open("status.json")).get("state",""))' 2>/dev/null || true)
+              echo "Poll $i -> state: ${state:-unknown}"
+              if [ "$state" = "done" ]; then
+                cat status.json
+                echo
+                echo "Retraining finished"
+                exit 0
+              fi
+              if [ "$state" = "error" ]; then
+                cat status.json
+                echo
+                echo "Retraining failed"
+                exit 1
+              fi
+            else
+              echo "Poll $i -> HTTP $code (will retry)"
+            fi
+            sleep 20
+          done
+          echo "Timed out waiting for retraining"
+          exit 1

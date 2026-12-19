@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Model performance{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/admin_models.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="admin-head">
+  <div class="container">
+    <h1>Model performance</h1>
+    <p class="tamil admin-ta">மாடல் செயல்திறன்</p>
+  </div>
+</section>
+
+<div class="container">
+
+  <section class="section">
+    <div class="card retrain-card">
+      <div class="retrain-main">
+        <h2>Retrain models</h2>
+        <p class="muted">
+          Each model is trained again on all stored data and tested on a held-out set.
+          A new version becomes active only if it is better than the current one.
+        </p>
+        <p class="retrain-last muted">
+          {% if last_at %}Last run: <strong>{{ last_at }}</strong>{% if last_info %} · {{ last_info }}{% endif %}
+          {% else %}No retrain has run yet.{% endif %}
+        </p>
+        <p class="retrain-state">
+          Status:
+          {% if state.state == "running" %}
+            <span class="badge badge-live">Running ({{ state.trigger }})</span>
+          {% elif state.state == "done" %}
+            <span class="badge badge-ok">Done</span>
+          {% elif state.state == "error" %}
+            <span class="badge badge-error">Error</span>
+          {% else %}
+            <span class="badge">Idle</span>
+          {% endif %}
+        </p>
+        {% if state.state == "error" and state.error %}
+          <div class="alert">{{ state.error }}</div>
+        {% endif %}
+      </div>
+      <form method="post" action="/admin/models/retrain" class="retrain-form">
+        {{ csrf(csrf_token) }}
+        <button type="submit" class="btn btn-primary btn-block" {% if state.state == "running" %}disabled{% endif %}>Retrain now</button>
+        <span class="field-hint">Takes about a minute. Reload this page afterwards.</span>
+      </form>
+    </div>
+
+    {% if state.results %}
+    <div class="card results-card">
+      <h3>Latest run results</h3>
+      <div class="table-wrap">
+        <table class="mtable">
+          <thead>
+            <tr><th>Model</th><th>Decision</th><th>Version</th><th>Seconds</th><th>Details</th></tr>
+          </thead>
+          <tbody>
+            {% for r in state.results %}
+            <tr>
+              <td>{{ r.label }}</td>
+              <td>
+                {% if r.decision == "accepted" %}<span class="badge badge-ok">accepted</span>
+                {% elif r.decision == "rejected" %}<span class="badge badge-error">rejected</span>
+                {% else %}<span class="badge">{{ r.decision }}</span>{% endif %}
+              </td>
+              <td>{% if r.version %}v{{ r.version }}{% else %}–{% endif %}</td>
+              <td>{{ r.seconds }}</td>
+              <td class="notes">{{ r.detail or "" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="section">
+    <h2>Training data</h2>
+    <div class="stat-grid">
+      <div class="stat card"><span class="stat-num">{{ stats.answers_real }}</span><span class="stat-label">Real answers</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.answers_synth }}</span><span class="stat-label">Synthetic answers</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.texts_real }}</span><span class="stat-label">Real texts</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.texts_synth }}</span><span class="stat-label">Synthetic texts</span></div>
+      <div class="stat card"><span class="stat-num">{{ stats.reading_attempts }}</span><span class="stat-label">Reading attempts</span></div>
+    </div>
+  </section>
+
+  {% for m in models %}
+  <section class="section model-section">
+    <div class="model-head">
+      <div>
+        <h2>{{ m.title }}</h2>
+        <p class="tamil model-ta">{{ m.title_ta }}</p>
+      </div>
+      <div class="model-counts">
+        <span class="badge badge-ok">{{ m.accepted }} accepted</span>
+        <span class="badge badge-error">{{ m.rejected }} rejected</span>
+      </div>
+    </div>
+    <p class="muted model-about">{{ m.about }}</p>
+
+    <div class="model-grid">
+      <div class="card active-card">
+        <h3>Active version</h3>
+        {% if m.active %}
+          <p class="active-ver">v{{ m.active.version }} <span class="badge badge-live">Active</span></p>
+          <p class="muted">Trained {{ m.active.when }}</p>
+          <dl class="metrics">
+            {% if m.active.accuracy != "–" %}<div><dt>Accuracy</dt><dd>{{ m.active.accuracy }}</dd></div>{% endif %}
+            {% if m.active.f1 != "–" %}<div><dt>Macro F1</dt><dd>{{ m.active.f1 }}</dd></div>{% endif %}
+            {% if m.active.mae != "–" %}<div><dt>MAE</dt><dd>{{ m.active.mae }}</dd></div>{% endif %}
+            <div><dt>Train rows</dt><dd>{{ m.active.train }}</dd></div>
+            <div><dt>Test rows</dt><dd>{{ m.active.test }}</dd></div>
+            <div><dt>Real rows</dt><dd>{{ m.active.real }}</dd></div>
+          </dl>
+        {% else %}
+          <p class="muted">No active version yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="card chart-card">
+        <h3>{% if m.metric_label %}{{ m.metric_label }}{% else %}Trend{% endif %}</h3>
+        <p class="muted">Accepted versions, oldest to newest</p>
+        {% if m.chart %}
+          <div class="chart-box">{{ m.chart }}</div>
+        {% else %}
+          <p class="muted chart-empty">Not enough versions for a chart yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card history-card">
+      <h3>Version history</h3>
+      {% if m.history %}
+      <div class="table-wrap">
+        <table class="mtable">
+          <thead>
+            <tr>
+              <th>Version</th><th>When</th><th>Active</th><th>Status</th>
+              <th>Accuracy</th><th>F1</th><th>MAE</th>
+              <th>Train</th><th>Test</th><th>Real</th><th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in m.history %}
+            <tr{% if h.active %} class="row-active"{% endif %}>
+              <td>v{{ h.version }}</td>
+              <td class="nowrap">{{ h.when }}</td>
+              <td>{% if h.active %}<span class="badge badge-live">Active</span>{% else %}–{% endif %}</td>
+              <td>
+                {% if h.status == "accepted" %}<span class="badge badge-ok">accepted</span>
+                {% else %}<span class="badge badge-error">{{ h.status }}</span>{% endif %}
+              </td>
+              <td>{{ h.accuracy }}</td>
+              <td>{{ h.f1 }}</td>
+              <td>{{ h.mae }}</td>
+              <td>{{ h.train }}</td>
+              <td>{{ h.test }}</td>
+              <td>{{ h.real }}</td>
+              <td class="notes">{{ h.notes or "" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="muted">No versions saved yet.</p>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <p class="back-link"><a href="/admin">&larr; Back to admin panel</a></p>
+</div>
+{% endblock %}
