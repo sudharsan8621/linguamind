@@ -4,6 +4,7 @@ from app.models.content import Lesson, Passage, PassageQuestion, Question, Word 
 from app.models.learning import Interaction, PlacementSession  # noqa: F401
 from app.models.login_attempt import LoginAttempt  # noqa: F401
 from app.models.ml_model import ModelVersion  # noqa: F401
+from app.models.reading import ReadingAttempt  # noqa: F401
 from app.models.user import User  # noqa: F401
 from app.models.vocab import WordProgress  # noqa: F401
 from app.models.writing import TextSubmission  # noqa: F401
@@ -18,6 +19,7 @@ __all__ = [
     "PassageQuestion",
     "PlacementSession",
     "Question",
+    "ReadingAttempt",
     "TextSubmission",
     "User",
     "Word",

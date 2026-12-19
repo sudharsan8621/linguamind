@@ -21,6 +21,7 @@ from app.routers import (
     learner,
     pages,
     placement,
+    reading,
     vocab,
     writing,
 )
@@ -86,6 +87,7 @@ app.include_router(placement.router)
 app.include_router(vocab.router)
 app.include_router(grammar.router)
 app.include_router(writing.router)
+app.include_router(reading.router)
 app.include_router(admin.router)
 app.include_router(admin_content.router)
 
@@ -104,6 +106,7 @@ ERROR_TEXT = {
     500: ("Something went wrong", "An unexpected error happened on our side. Please try again soon.",
           "ஏதோ தவறு நடந்துவிட்டது. சிறிது நேரம் கழித்து முயலுங்கள்."),
 }
+
 CSRF_TEXT = (
     "Form expired",
     "Your form session expired or was not valid. Please go back, reload the page and try again.",

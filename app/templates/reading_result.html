@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Reading result – {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/reading_result.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="rs-hero">
+  <div class="container">
+    <p class="rs-ta">வாசிப்பு முடிவு</p>
+    <h1>{{ passage.title }}</h1>
+    <p class="rs-lead">{{ message }}</p>
+    <p class="rs-ta2">{{ message_ta }}</p>
+  </div>
+</section>
+
+<div class="container rs-wrap">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-num">{{ correct }}/{{ total }}</div>
+        <div class="stat-label">Correct</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">{{ pct }}%</div>
+        <div class="stat-label">Score</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">+{{ xp }}</div>
+        <div class="stat-label">XP earned</div>
+      </div>
+    </div>
+    <div class="card rs-bar">
+      <div class="progress"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
+      <p class="field-hint">
+        Level {{ passage.level }}{% if seconds %} · Time: {{ seconds|round|int }} sec{% endif %}{% if when %} · {{ when }}{% endif %}
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="rs-title">Review</h2>
+    {% for r in review %}
+    <article class="card rs-q">
+      <h3><span class="rs-num">{{ loop.index }}</span> {{ r.prompt }}</h3>
+      <ul class="rs-opts">
+        {% for o in r.options %}
+        <li class="rs-opt {% if o.is_right %}rs-right{% elif o.is_chosen %}rs-wrong{% endif %}">
+          <span class="rs-letter">{{ o.letter }}</span>
+          <span class="rs-text">{{ o.text }}</span>
+          {% if o.is_right %}<span class="rs-mark">✓ Correct</span>{% elif o.is_chosen %}<span class="rs-mark">✗ Your answer</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if r.explanation %}
+      <p class="rs-why"><strong>Why:</strong> {{ r.explanation }}</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+
+  {% if glossary %}
+  <section class="section">
+    <div class="card rs-words">
+      <h2 class="rs-title">சொல் பட்டியல் · Word list</h2>
+      <ul class="rs-gloss">
+        {% for en, ta in glossary %}
+        <li><span class="rs-en">{{ en }}</span><span class="rs-tm">{{ ta }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section rs-actions">
+    {% if next_passage %}
+    <a class="btn btn-primary" href="/reading/{{ next_passage.id }}">Next: {{ next_passage.title }}</a>
+    {% endif %}
+    <a class="btn btn-soft" href="/reading/{{ passage.id }}">Read again</a>
+    <a class="btn btn-soft" href="/reading">All passages</a>
+  </section>
+</div>
+{% endblock %}

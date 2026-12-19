@@ -12,7 +12,7 @@ logging.basicConfig(
 log = logging.getLogger("linguamind.config")
 
 APP_NAME = "LinguaMind"
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.0"
 
 
 def _clean(value):
@@ -50,11 +50,9 @@ def load_settings():
         # Temporary key so the app still starts; sessions would reset on every restart.
         secret_key = secrets.token_hex(32)
         log.warning("SECRET_KEY is not set - using a temporary random key. Set it in Render.")
-
     database_url = _normalize_db_url(os.getenv("DATABASE_URL"))
     if not database_url:
         log.warning("DATABASE_URL is not set - the app will run without a database.")
-
     return Settings(
         app_name=APP_NAME,
         app_version=APP_VERSION,

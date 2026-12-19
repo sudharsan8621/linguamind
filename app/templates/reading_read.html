@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ passage.title }} – Reading – {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/reading_read.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="rr-hero">
+  <div class="container">
+    <p class="rr-ta">வாசிப்புப் பயிற்சி</p>
+    <h1>{{ passage.title }}</h1>
+    <p class="rr-lead">Level {{ passage.level }} · {{ passage.topic }} · {{ words }} words · about {{ minutes }} min</p>
+  </div>
+</section>
+
+<div class="container rr-wrap">
+  {% if error %}
+  <section class="section"><div class="alert alert-error">{{ error }}</div></section>
+  {% endif %}
+
+  <section class="section">
+    <article class="card rr-passage">
+      {% for p in paragraphs %}
+      <p>{{ p }}</p>
+      {% endfor %}
+      <p class="rr-facts">{{ sentences }} sentences · {{ words }} words{% if attempts %} · Attempts: {{ attempts }}{% endif %}{% if previous_best is not none %} · Best: {{ previous_best }}%{% endif %}</p>
+    </article>
+  </section>
+
+  {% if check %}
+  <section class="section">
+    <div class="card rr-check">
+      <h2>AI difficulty check</h2>
+      <p>
+        Our model reads this passage as level <strong>{{ check.level }}</strong>
+        ({{ check.confidence }}% sure).
+        {% if check.match %}
+        <span class="badge badge-ok">Matches your level</span>
+        {% else %}
+        <span class="badge">Slightly different</span>
+        {% endif %}
+      </p>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card rr-words">
+      <h2>சொல் பட்டியல் · Word list</h2>
+      {% if glossary %}
+      <ul class="rr-gloss">
+        {% for en, ta in glossary %}
+        <li><span class="rr-en">{{ en }}</span><span class="rr-tm">{{ ta }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="field-hint">No extra words for this passage.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="rr-title">Questions</h2>
+    <form method="post" action="/reading/{{ passage.id }}/submit">
+      {{ csrf(csrf_token) }}
+      {% for q in questions %}
+      <fieldset class="card rr-q">
+        <legend><span class="rr-num">{{ loop.index }}</span> {{ q.prompt }}</legend>
+        {% for letter, text in q.options %}
+        <label class="rr-opt">
+          <input type="radio" name="q{{ q.id }}" value="{{ letter }}" {% if q.chosen == letter %}checked{% endif %}>
+          <span class="rr-letter">{{ letter }}</span>
+          <span class="rr-text">{{ text }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Submit answers</button>
+    </form>
+  </section>
+
+  <section class="section">
+    <a class="btn btn-soft" href="/reading">Back to passages</a>
+  </section>
+</div>
+{% endblock %}

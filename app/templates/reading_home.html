@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Reading Practice – {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/reading_home.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="rh-hero">
+  <div class="container">
+    <p class="rh-ta">வாசிப்புப் பயிற்சி</p>
+    <h1>Reading Practice</h1>
+    <p class="rh-lead">Passages that match your level, with questions and a Tamil word list.</p>
+  </div>
+</section>
+
+<div class="container rh-wrap">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-num">{{ level }}</div>
+        <div class="stat-label">Your level</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">{{ passages_done }}</div>
+        <div class="stat-label">Passages read</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">{{ average }}%</div>
+        <div class="stat-label">Average score</div>
+      </div>
+    </div>
+  </section>
+
+  {% if not placement_done %}
+  <section class="section">
+    <div class="alert alert-info">
+      You have not taken the placement test yet, so we are showing {{ level }} passages.
+      <a href="/placement">Take the placement test</a> to get the right level.
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card rh-level-card">
+      <h2>Level {{ level }} – {{ level_en }}</h2>
+      <p class="rh-level-ta">{{ level_ta }}</p>
+      <p class="field-hint">Only passages that match your level are shown here.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="rh-title">Choose a passage</h2>
+    {% if cards %}
+    <div class="rh-list">
+      {% for c in cards %}
+      <article class="card rh-item">
+        <div class="rh-item-top">
+          <h3>{{ c.title }}</h3>
+          <span class="badge">{{ c.topic }}</span>
+        </div>
+        <p class="rh-meta">{{ c.words }} words · about {{ c.minutes }} min · {{ c.questions }} questions</p>
+        {% if c.attempts %}
+        <div class="rh-best">
+          <span>Best score: {{ c.best }}%</span>
+          <span class="rh-tries">{{ c.attempts }} attempt{{ '' if c.attempts == 1 else 's' }}</span>
+        </div>
+        <div class="progress"><div class="progress-bar" style="width: {{ c.best or 0 }}%"></div></div>
+        {% endif %}
+        <a class="btn {{ 'btn-soft' if c.attempts else 'btn-primary' }} btn-block rh-btn" href="/reading/{{ c.id }}">{{ 'Read again' if c.attempts else 'Start reading' }}</a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card"><p>No passages are available for your level yet. Please check back soon.</p></div>
+    {% endif %}
+  </section>
+
+  {% if chart %}
+  <section class="section">
+    <div class="card rh-chart">
+      <h2 class="rh-title">Your recent scores</h2>
+      {{ chart|safe }}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <a class="btn btn-soft" href="/dashboard">Back to dashboard</a>
+  </section>
+</div>
+{% endblock %}
