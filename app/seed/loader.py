@@ -3,7 +3,6 @@
 Text formats (one item per line, fields separated by "|", lines starting with "#" are comments):
   vocab_*.py            DATA = {"A1": "word|pos|theme|tamil|pronunciation_ta|example", ...}
   questions_*.py        DATA = {"A1": {"placement": "topic|prompt|A|B|C|D|answer letter|explanation"}}
-  grammar_exercises.py  ITEMS = "level|topic|prompt|A|B|C|D|answer letter|explanation"
   passages_*.py         TEXT with blocks:  #LEVEL|Title|theme   paragraph lines   $ word=tamil; ...
                         ? question|A|B|C|D|answer letter|explanation
   lessons.py            LESSONS = [ {...}, ... ]
@@ -22,7 +21,6 @@ log = logging.getLogger("linguamind.seed")
 VOCAB_MODULES = ("vocab_a1", "vocab_a2", "vocab_b1", "vocab_b2", "vocab_c")
 QUESTION_MODULES = ("questions_a", "questions_b", "questions_c")
 PASSAGE_MODULES = ("passages_a", "passages_b", "passages_c")
-GRAMMAR_MODULE = "grammar_exercises"
 LESSON_MODULE = "lessons"
 KINDS = ("placement", "practice", "grammar")
 LETTERS = "ABCD"
@@ -144,16 +142,6 @@ def sync_questions(db):
             for kind in ("placement", "practice"):
                 for line in _lines(module.DATA.get(level, {}).get(kind, "")):
                     add(_parse_question(line, level, kind, f"{name}/{level}/{kind}"))
-
-    grammar = _load(GRAMMAR_MODULE)
-    if grammar is not None:
-        for line in _lines(grammar.ITEMS):
-            parts = [part.strip() for part in line.split("|")]
-            if len(parts) != 9 or parts[0] not in LEVELS:
-                log.warning("%s: bad grammar line (%s fields): %s", GRAMMAR_MODULE, len(parts), line[:70])
-                continue
-            add(_build_question(parts[1:], parts[0], "grammar", GRAMMAR_MODULE))
-
     db.add_all(new_rows)
     return len(new_rows)
 

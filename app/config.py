@@ -12,7 +12,7 @@ logging.basicConfig(
 log = logging.getLogger("linguamind.config")
 
 APP_NAME = "LinguaMind"
-APP_VERSION = "0.9.0"
+APP_VERSION = "1.0.0"
 
 
 def _clean(value):

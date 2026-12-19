@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import NeedLogin
@@ -75,13 +76,48 @@ async def security_headers(request: Request, call_next):
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
         "form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
     )
-    if not request.url.path.startswith("/static"):
+    if request.url.path.startswith("/static"):
+        # CSS links carry ?v=<app version>, so a one-day browser cache is safe and faster on mobile.
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    else:
         # Pages are personal: do not let the browser keep them after logout.
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
 
+# Added last = outermost: compresses HTML and CSS responses (saves mobile data).
+app.add_middleware(GZipMiddleware, minimum_size=800)
+
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="14" fill="#e11d48"/>'
+    '<text x="32" y="46" font-size="38" font-weight="700" text-anchor="middle" '
+    'fill="#ffffff" font-family="Arial,sans-serif">L</text></svg>'
+)
+
+ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Disallow: /admin\n"
+    "Disallow: /internal\n"
+    "Disallow: /account\n"
+)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(
+        content=FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    return PlainTextResponse(ROBOTS_TXT, headers={"Cache-Control": "public, max-age=86400"})
+
 
 app.include_router(health.router)
 app.include_router(pages.router)
