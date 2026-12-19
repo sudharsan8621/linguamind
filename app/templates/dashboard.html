@@ -36,9 +36,23 @@
   <section class="section">
     <div class="card">
       <h2>Next XP level</h2>
-      <p class="muted">{{ xp_into }} / 100 XP to level {{ xp_level + 1 }}</p>
+      <p class="muted">{{ xp_into }} / 100 XP to level {{ xp_level + 1 }} · Rank: {{ rank.title }} <span class="tamil">({{ rank.title_ta }})</span></p>
       <div class="progress" role="progressbar" aria-valuenow="{{ xp_into }}" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" style="width: {{ xp_into }}%"></div>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="card next-step">
+      <h2>This week</h2>
+      <p>
+        {% if active_today %}<span class="badge badge-ok">Done for today</span>{% else %}<span class="badge">Learn something today to keep your streak</span>{% endif %}
+      </p>
+      <p>{{ week_points }} points this week · {{ badges_earned }}/{{ badges_total }} badges earned</p>
+      <div class="next-actions">
+        <a class="btn btn-primary" href="/progress">My progress</a>
+        <a class="btn btn-soft" href="/leaderboard">Leaderboard</a>
+        <a class="btn btn-soft" href="/mistakes">Mistake Tracker</a>
       </div>
     </div>
   </section>
@@ -65,7 +79,7 @@
   {% endif %}
   <section class="section">
     <h2>Your learning path</h2>
-    <p class="muted">These modules open one by one as the project grows.</p>
+    <p class="muted">All modules are open now. Pick one and start learning.</p>
     <div class="grid">
       {% for title, tamil, text, phase in modules %}
       <article class="card module">
@@ -90,6 +104,8 @@
         <a class="btn btn-soft btn-sm module-link" href="/writing">Open</a>
         {% elif title == 'Reading Practice' %}
         <a class="btn btn-soft btn-sm module-link" href="/reading">Open</a>
+        {% elif title == 'Mistake Tracker' %}
+        <a class="btn btn-soft btn-sm module-link" href="/mistakes">Open</a>
         {% endif %}
       </article>
       {% endfor %}

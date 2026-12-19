@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Mistake Tracker{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/mistakes_home.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="mh-hero">
+  <div class="container">
+    <p class="mh-ta">தவறு கண்காணிப்பு</p>
+    <h1>Mistake Tracker</h1>
+    <p class="mh-lead">Your weak topics, the lessons that help, and short practice sets.</p>
+  </div>
+</section>
+
+<div class="container mh-wrap">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-num">{{ total_answers }}</span>
+        <span class="stat-label">Answers saved</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ total_wrong }}</span>
+        <span class="stat-label">Mistakes</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ accuracy }}%</span>
+        <span class="stat-label">Accuracy</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="mh-title">Your weak topics</h2>
+    {% if weak %}
+    <p class="muted">A higher bar means this topic needs more practice.</p>
+    <div class="mh-list">
+      {% for w in weak %}
+      <article class="card mh-topic">
+        <div class="mh-topic-top">
+          <h3>{{ w.label }}</h3>
+          <span class="badge mh-sev mh-sev-{{ w.severity }}">{{ w.severity|capitalize }}</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuenow="{{ w.pct }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" style="width: {{ w.pct }}%"></div>
+        </div>
+        <p class="mh-meta">{{ w.wrong }} wrong out of {{ w.attempts }} · {{ w.accuracy }}% right</p>
+        <a class="btn btn-primary btn-sm mh-btn" href="{{ w.action_url }}">{{ w.action_label }}</a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card mh-empty">
+      <p class="tamil">தவறுகள் எதுவும் இல்லை. தொடர்ந்து பயிற்சி செய்யுங்கள்!</p>
+      <p>No weak topics yet. Answer some questions in the placement test, vocabulary or grammar pages and they will show up here.</p>
+      <a class="btn btn-soft" href="/vocab">Go to vocabulary</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="section">
+    <h2 class="mh-title">Recommended lessons</h2>
+    {% if recs %}
+    <div class="mh-list">
+      {% for r in recs %}
+      <article class="card mh-lesson">
+        <div class="mh-topic-top">
+          <h3>{{ r.lesson.title }}</h3>
+          <span class="badge">{{ r.lesson.level }}</span>
+        </div>
+        <p class="mh-ta2 tamil">{{ r.lesson.title_ta }}</p>
+        <p class="mh-meta">{{ r.lesson.summary }}</p>
+        <p class="mh-why">{{ r.reason }} · match {{ r.pct }}%</p>
+        <a class="btn btn-soft btn-sm mh-btn" href="/mistakes/lesson/{{ r.lesson.id }}">Open lesson</a>
+      </article>
+      {% endfor %}
+    </div>
+    {% elif fallback %}
+    <p class="muted">No mistakes yet, so here are lessons for your level.</p>
+    <div class="mh-list">
+      {% for l in fallback %}
+      <article class="card mh-lesson">
+        <div class="mh-topic-top">
+          <h3>{{ l.title }}</h3>
+          <span class="badge">{{ l.level }}</span>
+        </div>
+        <p class="mh-ta2 tamil">{{ l.title_ta }}</p>
+        <p class="mh-meta">{{ l.summary }}</p>
+        <a class="btn btn-soft btn-sm mh-btn" href="/mistakes/lesson/{{ l.id }}">Open lesson</a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card"><p>Lessons will be recommended here when you make mistakes.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="section">
+    <h2 class="mh-title">Recent mistakes</h2>
+    {% if recent %}
+    <div class="mh-list">
+      {% for m in recent %}
+      <article class="card mh-recent">
+        <div class="mh-topic-top">
+          <span class="badge">{{ m.label }}</span>
+          <span class="mh-meta">{{ m.kind }} · {{ m.when }}</span>
+        </div>
+        <p class="mh-prompt">{{ m.prompt }}</p>
+        {% if m.yours %}<p class="mh-yours">Your answer: {{ m.yours }}</p>{% endif %}
+        {% if m.right %}<p class="mh-right">Right answer: {{ m.right }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card"><p class="muted">No mistakes saved yet.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="section">
+    <a class="btn btn-soft" href="/dashboard">Back to dashboard</a>
+  </section>
+</div>
+{% endblock %}

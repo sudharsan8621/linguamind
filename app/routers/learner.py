@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from app import vocab_service
+from app import progress_service, vocab_service
 from app.auth import flash, require_user
 from app.constants import LEVEL_INFO
 from app.database import get_db
@@ -23,7 +23,7 @@ from app.web import render
 router = APIRouter()
 
 # Modules up to this phase are live. Bump it when a new phase goes online.
-LIVE_PHASE = 7
+LIVE_PHASE = 8
 
 # (title, Tamil title, description, phase when it goes live)
 MODULES = [
@@ -38,18 +38,21 @@ MODULES = [
 
 @router.get("/dashboard")
 def dashboard(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
-    level_en, level_ta = LEVEL_INFO.get(user.level, LEVEL_INFO["A1"])
+    row = db.get(User, user.id)
+    extras = progress_service.dashboard_extras(db, row)  # also refreshes the streak
+    level_en, level_ta = LEVEL_INFO.get(row.level, LEVEL_INFO["A1"])
     context = {
         "active": "dashboard",
-        "user": user,
+        "user": row,
         "level_en": level_en,
         "level_ta": level_ta,
-        "xp_level": user.xp // 100 + 1,  # simple XP level: every 100 XP is one level
-        "xp_into": user.xp % 100,
+        "xp_level": row.xp // 100 + 1,  # simple XP level: every 100 XP is one level
+        "xp_into": row.xp % 100,
         "modules": MODULES,
         "live_phase": LIVE_PHASE,
-        "vocab_due": vocab_service.due_count(db, user.id),
+        "vocab_due": vocab_service.due_count(db, row.id),
     }
+    context.update(extras)
     return render(request, "dashboard.html", context)
 
 

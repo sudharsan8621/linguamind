@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/lesson_view.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="lv-hero">
+  <div class="container">
+    <p class="lv-ta">{{ lesson.title_ta }}</p>
+    <h1>{{ lesson.title }}</h1>
+    <p class="lv-lead">Level {{ lesson.level }} · {{ label }}</p>
+  </div>
+</section>
+
+<div class="container lv-wrap">
+  {% if lesson.summary %}
+  <section class="section">
+    <div class="card lv-summary"><p>{{ lesson.summary }}</p></div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card">
+      <h2 class="lv-title">Lesson</h2>
+      <div class="lv-body">{{ lesson.body }}</div>
+    </div>
+  </section>
+
+  {% if examples %}
+  <section class="section">
+    <div class="card">
+      <h2 class="lv-title">Examples</h2>
+      <ul class="lv-examples">
+        {% for e in examples %}<li>{{ e }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if lesson.tamil_tip %}
+  <section class="section">
+    <div class="card lv-tip">
+      <h2 class="lv-title">தமிழ் குறிப்பு</h2>
+      <p class="tamil lv-tip-text">{{ lesson.tamil_tip }}</p>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section lv-actions">
+    {% if practice_count %}
+    <a class="btn btn-primary" href="/mistakes/practice/{{ topic }}">Practice {{ label }}</a>
+    {% endif %}
+    <a class="btn btn-soft" href="/mistakes">Back to Mistake Tracker</a>
+  </section>
+
+  {% if others %}
+  <section class="section">
+    <h2 class="lv-title">More lessons on this topic</h2>
+    <div class="lv-others">
+      {% for o in others %}
+      <a class="card lv-other" href="/mistakes/lesson/{{ o.id }}">
+        <strong>{{ o.title }}</strong>
+        <span class="badge">{{ o.level }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

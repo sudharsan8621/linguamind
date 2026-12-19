@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/leaderboard.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="lb-hero">
+  <div class="container">
+    <p class="lb-ta">வாராந்திர முன்னணிப் பட்டியல்</p>
+    <h1>Weekly Leaderboard</h1>
+    <p class="lb-lead">{{ week_label }} · {{ days_left }} day{{ '' if days_left == 1 else 's' }} left · {{ total_players }} learner{{ '' if total_players == 1 else 's' }}</p>
+  </div>
+</section>
+
+<div class="container lb-wrap">
+  <section class="section">
+    <div class="card lb-me">
+      {% if me %}
+      <p class="lb-me-main">You are <strong>#{{ me.rank }}</strong> with <strong>{{ me.points }}</strong> points.</p>
+      {% else %}
+      <p class="lb-me-main">You have no points yet this week. Answer a few questions to join the board!</p>
+      {% endif %}
+      <p class="field-hint">Points: right answer 2, wrong answer 1, grammar check 3, reading 5 + 2 per right answer, writing 6. The board starts again every Monday.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    {% if rows %}
+    <ol class="lb-list">
+      {% for r in rows %}
+      <li class="card lb-row {{ 'lb-is-me' if r.is_me else '' }} {{ 'lb-top' if r.rank <= 3 else '' }}">
+        <span class="lb-rank">{{ r.rank }}</span>
+        <span class="lb-info">
+          <span class="lb-name">{{ r.name }}{% if r.is_me %} (you){% endif %}</span>
+          <span class="lb-sub">Level {{ r.level }} · streak {{ r.streak }}</span>
+        </span>
+        <span class="lb-points">{{ r.points }}<small> pts</small></span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if me_outside and me %}
+    <p class="lb-gap">…</p>
+    <div class="card lb-row lb-is-me">
+      <span class="lb-rank">{{ me.rank }}</span>
+      <span class="lb-info">
+        <span class="lb-name">{{ me.name }} (you)</span>
+        <span class="lb-sub">Level {{ me.level }} · streak {{ me.streak }}</span>
+      </span>
+      <span class="lb-points">{{ me.points }}<small> pts</small></span>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card"><p class="muted">Nobody has points yet this week. Be the first!</p></div>
+    {% endif %}
+  </section>
+
+  <section class="section lb-actions">
+    <a class="btn btn-primary" href="/progress">My progress</a>
+    <a class="btn btn-soft" href="/dashboard">Back to dashboard</a>
+  </section>
+</div>
+{% endblock %}

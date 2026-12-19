@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Practice – {{ label }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/mistake_practice.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="mp-hero">
+  <div class="container">
+    <p class="mp-ta">தவறு திருத்தப் பயிற்சி</p>
+    <h1>Practice: {{ label }}</h1>
+    <p class="mp-lead">{{ questions|length }} short questions. Questions you missed before come first.</p>
+  </div>
+</section>
+
+<div class="container mp-wrap">
+  {% if error %}
+  <section class="section"><div class="alert alert-error">{{ error }}</div></section>
+  {% endif %}
+
+  {% if lesson %}
+  <section class="section">
+    <div class="card mp-lesson">
+      <p>Need a reminder? Read the lesson first:
+        <a href="/mistakes/lesson/{{ lesson.id }}">{{ lesson.title }}</a></p>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <form method="post" action="/mistakes/practice/{{ topic }}">
+      {{ csrf(csrf_token) }}
+      {% for q in questions %}
+      <fieldset class="card mp-q">
+        <legend><span class="mp-num">{{ loop.index }}</span> {{ q.prompt }}</legend>
+        {% for letter, text in q.options %}
+        <label class="mp-opt">
+          <input type="radio" name="q{{ q.id }}" value="{{ letter }}" {% if q.chosen == letter %}checked{% endif %}>
+          <span class="mp-letter">{{ letter }}</span>
+          <span class="mp-text">{{ text }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Submit answers</button>
+    </form>
+  </section>
+
+  <section class="section">
+    <a class="btn btn-soft" href="/mistakes">Back to Mistake Tracker</a>
+  </section>
+</div>
+{% endblock %}

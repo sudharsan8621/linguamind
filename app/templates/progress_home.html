@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}My Progress{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/progress_home.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="ph-hero">
+  <div class="container">
+    <p class="ph-ta">என் முன்னேற்றம்</p>
+    <h1>My Progress</h1>
+    <p class="ph-lead">
+      Level <strong>{{ user.level }}</strong> · {{ level_en }} ·
+      Rank: {{ rank.title }} <span class="tamil">({{ rank.title_ta }})</span>
+    </p>
+  </div>
+</section>
+
+<div class="container ph-wrap">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-num">{{ rank.xp }}</span>
+        <span class="stat-label">XP points</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ rank.level }}</span>
+        <span class="stat-label">XP level</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ streak }}</span>
+        <span class="stat-label">Day streak</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ week_points }}</span>
+        <span class="stat-label">Points this week</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2 class="ph-title">Next XP level</h2>
+      <p class="muted">{{ rank.need }} XP more to reach level {{ rank.level + 1 }}</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ rank.into }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ rank.into }}%"></div>
+      </div>
+      <p class="ph-streak">
+        {% if active_today %}
+        <span class="badge badge-ok">Done for today</span>
+        {% else %}
+        <span class="badge">Learn something today to keep your streak</span>
+        {% endif %}
+        <span class="ph-best">Best streak: {{ best_streak }} day{{ '' if best_streak == 1 else 's' }}</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card ph-chart">
+      <h2 class="ph-title">Last 7 days</h2>
+      {{ activity_chart|safe }}
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="ph-title">Scores</h2>
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-num">{{ answers_accuracy }}%</span>
+        <span class="stat-label">Answer accuracy ({{ answers_total }})</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{% if avg_writing is not none %}{{ avg_writing }}{% else %}–{% endif %}</span>
+        <span class="stat-label">Average writing</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{% if avg_reading is not none %}{{ avg_reading }}%{% else %}–{% endif %}</span>
+        <span class="stat-label">Average reading</span>
+      </div>
+    </div>
+  </section>
+
+  {% if writing_chart %}
+  <section class="section">
+    <div class="card ph-chart">
+      <h2 class="ph-title">Recent writing scores</h2>
+      {{ writing_chart|safe }}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if reading_chart %}
+  <section class="section">
+    <div class="card ph-chart">
+      <h2 class="ph-title">Recent reading scores (%)</h2>
+      {{ reading_chart|safe }}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="card">
+      <h2 class="ph-title">Accuracy by topic</h2>
+      {% if topics %}
+      <ul class="ph-topics">
+        {% for t in topics %}
+        <li>
+          <div class="ph-topic-top">
+            <span>{{ t.label }}</span>
+            <span class="ph-topic-pct">{{ t.accuracy }}% · {{ t.attempts }} answers</span>
+          </div>
+          <div class="progress"><div class="progress-bar" style="width: {{ t.accuracy }}%"></div></div>
+        </li>
+        {% endfor %}
+      </ul>
+      <a class="btn btn-soft btn-sm" href="/mistakes">Open Mistake Tracker</a>
+      {% else %}
+      <p class="muted">Answer some questions and your topics will appear here.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="ph-title">Badges ({{ badges_earned }}/{{ badges|length }})</h2>
+    <div class="ph-badges">
+      {% for b in badges %}
+      <article class="card ph-badge {{ 'ph-earned' if b.earned else 'ph-locked' }}">
+        <div class="ph-badge-top">
+          <h3>{{ b.title }}</h3>
+          {% if b.earned %}<span class="badge badge-ok">Earned</span>{% endif %}
+        </div>
+        <p class="tamil ph-badge-ta">{{ b.title_ta }}</p>
+        <p class="ph-badge-text">{{ b.text }}</p>
+        <div class="progress"><div class="progress-bar" style="width: {{ b.pct }}%"></div></div>
+        <p class="ph-badge-count">{{ b.value }} / {{ b.target }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if placements %}
+  <section class="section">
+    <div class="card">
+      <h2 class="ph-title">Placement history</h2>
+      <ul class="ph-history">
+        {% for p in placements %}
+        <li><span class="level-pill">{{ p.level }}</span> <span>{{ p.when }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section ph-actions">
+    <a class="btn btn-primary" href="/leaderboard">Weekly leaderboard</a>
+    <a class="btn btn-soft" href="/dashboard">Back to dashboard</a>
+  </section>
+</div>
+{% endblock %}

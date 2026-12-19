@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Practice result – {{ label }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/mistake_practice_result.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="mr-hero">
+  <div class="container">
+    <p class="mr-ta">பயிற்சி முடிவு</p>
+    <h1>{{ label }}</h1>
+    <p class="mr-lead">{{ message }}</p>
+    <p class="mr-ta2">{{ message_ta }}</p>
+  </div>
+</section>
+
+<div class="container mr-wrap">
+  <section class="section">
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-num">{{ correct }}/{{ total }}</span>
+        <span class="stat-label">Correct</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">{{ pct }}%</span>
+        <span class="stat-label">Score</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-num">+{{ xp }}</span>
+        <span class="stat-label">XP earned</span>
+      </div>
+    </div>
+    <div class="card mr-bar">
+      <div class="progress"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
+      <p class="field-hint">Time: {{ seconds }} sec</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="mr-title">Review</h2>
+    {% for r in review %}
+    <article class="card mr-q">
+      <h3><span class="mr-num">{{ loop.index }}</span> {{ r.prompt }}</h3>
+      <ul class="mr-opts">
+        {% for o in r.options %}
+        <li class="mr-opt {% if o.is_right %}mr-right{% elif o.is_chosen %}mr-wrong{% endif %}">
+          <span class="mr-letter">{{ o.letter }}</span>
+          <span class="mr-text">{{ o.text }}</span>
+          {% if o.is_right %}<span class="mr-mark">✓ Correct</span>{% elif o.is_chosen %}<span class="mr-mark">✗ Your answer</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if r.explanation %}<p class="mr-why"><strong>Why:</strong> {{ r.explanation }}</p>{% endif %}
+      {% if r.tamil_hint %}<p class="mr-why tamil">{{ r.tamil_hint }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="section mr-actions">
+    <a class="btn btn-primary" href="{{ again_url }}">Practice again</a>
+    {% if lesson %}
+    <a class="btn btn-soft" href="/mistakes/lesson/{{ lesson.id }}">Read the lesson</a>
+    {% endif %}
+    <a class="btn btn-soft" href="/mistakes">Mistake Tracker</a>
+  </section>
+</div>
+{% endblock %}

@@ -17,11 +17,13 @@
         <span class="brand-mark">L</span>
         <span class="brand-name">LinguaMind</span>
       </a>
-
       <nav class="nav-links" aria-label="Main">
         <a href="/" class="{% if active == 'home' %}active{% endif %}">Home</a>
         {% if current_user %}
           <a href="/dashboard" class="{% if active == 'dashboard' %}active{% endif %}">Dashboard</a>
+          <a href="/mistakes" class="{% if active == 'mistakes' %}active{% endif %}">Mistakes</a>
+          <a href="/progress" class="{% if active == 'progress' %}active{% endif %}">Progress</a>
+          <a href="/leaderboard" class="{% if active == 'leaderboard' %}active{% endif %}">Leaderboard</a>
           <a href="/account" class="{% if active == 'account' %}active{% endif %}">Account</a>
           {% if current_user.role == 'admin' %}
             <a href="/admin" class="{% if active == 'admin' %}active{% endif %}">Admin</a>
@@ -33,7 +35,6 @@
           <a href="/register" class="{% if active == 'register' %}active{% endif %}">Register</a>
         {% endif %}
       </nav>
-
       <div class="topbar-actions">
         {% if current_user %}
           <span class="user-chip">{{ current_user.first_name }}</span>
@@ -47,7 +48,6 @@
       </div>
     </div>
   </header>
-
   {% if flashes %}
   <div class="container flash-area">
     {% for category, message in flashes %}
@@ -55,17 +55,14 @@
     {% endfor %}
   </div>
   {% endif %}
-
   <main class="page">
     {% block content %}{% endblock %}
   </main>
-
   <footer class="footer">
     <div class="container">
       <p>© LinguaMind · English learning for Tamil speakers · <span class="tamil">ஆங்கிலம் கற்போம்</span> · <a href="/health">Status</a></p>
     </div>
   </footer>
-
   <nav class="bottom-nav" aria-label="Quick navigation">
     {% if current_user and current_user.role == 'admin' %}
       <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>
@@ -74,8 +71,10 @@
       <a href="/admin/users" class="nav-item {% if active == 'admin_users' %}active{% endif %}">{{ icon('users') }}<span>Users</span></a>
       <a href="/account" class="nav-item {% if active == 'account' %}active{% endif %}">{{ icon('user') }}<span>Account</span></a>
     {% elif current_user %}
-      <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">{{ icon('home') }}<span>Home</span></a>
       <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>
+      <a href="/mistakes" class="nav-item {% if active == 'mistakes' %}active{% endif %}">{{ icon('target') }}<span>Mistakes</span></a>
+      <a href="/progress" class="nav-item {% if active == 'progress' %}active{% endif %}">{{ icon('chart') }}<span>Progress</span></a>
+      <a href="/leaderboard" class="nav-item {% if active == 'leaderboard' %}active{% endif %}">{{ icon('trophy') }}<span>Ranking</span></a>
       <a href="/account" class="nav-item {% if active == 'account' %}active{% endif %}">{{ icon('user') }}<span>Account</span></a>
     {% else %}
       <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">{{ icon('home') }}<span>Home</span></a>

@@ -19,8 +19,10 @@ from app.routers import (
     grammar,
     health,
     learner,
+    mistakes,
     pages,
     placement,
+    progress,
     reading,
     vocab,
     writing,
@@ -88,6 +90,8 @@ app.include_router(vocab.router)
 app.include_router(grammar.router)
 app.include_router(writing.router)
 app.include_router(reading.router)
+app.include_router(mistakes.router)
+app.include_router(progress.router)
 app.include_router(admin.router)
 app.include_router(admin_content.router)
 

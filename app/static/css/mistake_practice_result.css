@@ -1,0 +1,64 @@
+.mr-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  border-radius: 0 0 24px 24px;
+  padding: 28px 0 32px;
+}
+.mr-hero h1 { margin: 4px 0 8px; color: var(--white); font-size: 1.6rem; }
+.mr-ta { margin: 0; font-size: 1rem; opacity: 0.95; }
+.mr-lead { margin: 0 0 4px; font-size: 1.05rem; }
+.mr-ta2 { margin: 0; opacity: 0.95; }
+
+.mr-wrap { max-width: 760px; }
+.mr-title { color: var(--rose-900); font-size: 1.2rem; margin: 0 0 12px; }
+.mr-bar { margin-top: 14px; }
+.mr-bar .field-hint { margin: 8px 0 0; }
+
+.mr-q { margin: 0 0 14px; }
+.mr-q h3 { margin: 0 0 8px; color: var(--rose-900); font-size: 1.02rem; line-height: 1.5; }
+.mr-num {
+  display: inline-block;
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--rose-600);
+  color: var(--white);
+  font-size: 0.85rem;
+  margin-right: 6px;
+}
+.mr-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mr-opt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rose-100);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+.mr-letter { font-weight: 700; color: var(--rose-600); }
+.mr-text { flex: 1; min-width: 120px; }
+.mr-mark { font-size: 0.82rem; font-weight: 700; }
+.mr-right { background: var(--rose-100); border: 2px solid var(--rose-600); color: var(--rose-900); }
+.mr-right .mr-mark { color: var(--rose-700); }
+.mr-wrong { background: var(--rose-50); border: 2px dashed var(--rose-400); color: var(--rose-900); }
+.mr-wrong .mr-mark { color: var(--rose-500); }
+.mr-why {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: var(--rose-50);
+  border-left: 4px solid var(--rose-400);
+  border-radius: var(--radius-sm);
+  line-height: 1.6;
+}
+
+.mr-actions { display: flex; flex-direction: column; gap: 10px; }
+.mr-actions .btn { min-height: 46px; text-align: center; }
+
+@media (min-width: 640px) {
+  .mr-hero h1 { font-size: 2rem; }
+  .mr-actions { flex-direction: row; flex-wrap: wrap; }
+}

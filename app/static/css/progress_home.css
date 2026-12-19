@@ -1,0 +1,67 @@
+.ph-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  border-radius: 0 0 24px 24px;
+  padding: 28px 0 32px;
+}
+.ph-hero h1 { margin: 4px 0 8px; color: var(--white); font-size: 1.7rem; }
+.ph-ta { margin: 0; font-size: 1rem; opacity: 0.95; }
+.ph-lead { margin: 0; opacity: 0.95; }
+
+.ph-wrap { max-width: 760px; }
+.ph-title { color: var(--rose-900); font-size: 1.2rem; margin: 0 0 12px; }
+
+.ph-streak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.ph-best { color: var(--rose-700); font-size: 0.9rem; }
+
+.ph-chart svg { width: 100%; height: auto; }
+.ph-chart .chart-bar { fill: var(--rose-300); }
+.ph-chart .chart-bar-top { fill: var(--rose-600); }
+.ph-chart .chart-axis { stroke: var(--rose-200); stroke-width: 1; }
+.ph-chart .chart-value { fill: var(--rose-900); font-size: 11px; font-weight: 700; }
+.ph-chart .chart-label { fill: var(--text); font-size: 11px; }
+
+.ph-topics { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 12px; }
+.ph-topic-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  color: var(--rose-900);
+  font-weight: 600;
+}
+.ph-topic-pct { font-weight: 400; font-size: 0.85rem; color: var(--rose-700); }
+
+.ph-badges { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.ph-badge { display: flex; flex-direction: column; gap: 6px; }
+.ph-badge-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ph-badge h3 { margin: 0; color: var(--rose-900); font-size: 1rem; }
+.ph-badge-ta { margin: 0; color: var(--rose-700); }
+.ph-badge-text { margin: 0; font-size: 0.9rem; }
+.ph-badge-count { margin: 0; font-size: 0.82rem; color: var(--rose-700); }
+.ph-earned { border: 2px solid var(--rose-500); background: var(--rose-50); }
+.ph-locked { opacity: 0.8; }
+
+.ph-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ph-history li { display: flex; align-items: center; gap: 10px; }
+
+.ph-actions { display: flex; flex-direction: column; gap: 10px; }
+.ph-actions .btn { min-height: 46px; text-align: center; }
+
+@media (min-width: 640px) {
+  .ph-hero h1 { font-size: 2.1rem; }
+  .ph-badges { grid-template-columns: 1fr 1fr; }
+  .ph-actions { flex-direction: row; flex-wrap: wrap; }
+}
