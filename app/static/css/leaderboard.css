@@ -1,17 +1,16 @@
+/* Weekly leaderboard only. Colours come from base.css variables. */
 .lb-hero {
   background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
   color: var(--white);
   border-radius: 0 0 24px 24px;
   padding: 28px 0 32px;
 }
-.lb-hero h1 { margin: 4px 0 8px; color: var(--white); font-size: 1.7rem; }
+.lb-hero h1 { margin: 4px 0 8px; color: var(--white); font-size: 1.6rem; }
 .lb-ta { margin: 0; font-size: 1rem; opacity: 0.95; }
 .lb-lead { margin: 0; opacity: 0.95; }
-
 .lb-wrap { max-width: 760px; }
 .lb-me-main { margin: 0 0 6px; color: var(--rose-900); font-size: 1.05rem; }
 .lb-me .field-hint { margin: 0; }
-
 .lb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .lb-row {
   display: flex;
@@ -39,15 +38,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lb-sub { font-size: 0.82rem; color: var(--text); opacity: 0.8; }
+.lb-sub { font-size: 0.82rem; color: var(--text); opacity: 0.8; overflow-wrap: anywhere; }
 .lb-points { flex: none; font-weight: 700; font-size: 1.15rem; color: var(--rose-600); }
 .lb-points small { font-size: 0.75rem; font-weight: 400; color: var(--text); }
 .lb-is-me { border: 2px solid var(--rose-500); background: var(--rose-50); }
 .lb-gap { text-align: center; margin: 8px 0; color: var(--rose-400); font-size: 1.4rem; }
-
 .lb-actions { display: flex; flex-direction: column; gap: 10px; }
 .lb-actions .btn { min-height: 46px; text-align: center; }
-
+@media (max-width: 359px) {
+  .lb-row { gap: 8px; padding: 10px; }
+  .lb-rank { min-width: 32px; height: 32px; line-height: 32px; }
+  .lb-points { font-size: 1rem; }
+}
 @media (min-width: 640px) {
   .lb-hero h1 { font-size: 2.1rem; }
   .lb-actions { flex-direction: row; flex-wrap: wrap; }

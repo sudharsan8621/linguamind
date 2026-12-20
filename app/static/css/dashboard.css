@@ -1,11 +1,11 @@
 /* Learner dashboard only. Colours come from base.css variables. */
+
 .dash-hero {
   background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
   color: var(--white);
   padding: 28px 0 32px;
   border-radius: 0 0 24px 24px;
 }
-
 .dash-hello { margin: 0; color: var(--rose-100); font-size: 1.1rem; }
 .dash-hero h1 { color: var(--white); margin-bottom: 8px; word-break: break-word; }
 .dash-level { margin: 0; color: var(--rose-50); }
@@ -14,13 +14,21 @@
 .next-ta { color: var(--rose-600); font-weight: 600; }
 .next-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .next-actions .btn { min-height: 48px; }
+.badge-wrap { white-space: normal; }
 
+/* module cards: the Open button always sits at the bottom */
+.module { display: flex; flex-direction: column; }
 .module-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .module-top h3 { margin-bottom: 4px; }
 .module-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
-.module p:last-child { margin-bottom: 0; }
-.module-link { margin-top: 12px; min-height: 44px; }
-.badge-live { background: var(--rose-600); color: var(--white); }
+.module p { margin-bottom: 10px; }
+.module-link { margin-top: auto; align-self: flex-start; min-height: 44px; }
+
+/* phones: action buttons fill the width so they are easy to tap */
+@media (max-width: 479px) {
+  .next-actions .btn { flex: 1 1 100%; }
+  .module-link { align-self: stretch; }
+}
 
 @media (min-width: 640px) {
   .dash-hero { padding: 40px 0 44px; }

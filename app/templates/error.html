@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ code }} {{ title }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="/static/css/error.css?v={{ app_version }}">{% endblock %}
-
 {% block content %}
 <section class="error-wrap">
   <div class="container">
@@ -16,7 +15,6 @@
         {% else %}
           <a class="btn btn-primary" href="/">Go to home</a>
         {% endif %}
-        <a class="btn btn-soft" href="/health">Check status</a>
       </div>
     </div>
   </div>

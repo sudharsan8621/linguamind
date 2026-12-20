@@ -2,7 +2,6 @@
 {% from "_macros.html" import csrf %}
 {% block title %}Users{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="/static/css/admin_users.css?v={{ app_version }}">{% endblock %}
-
 {% block content %}
 <section class="users-head">
   <div class="container">
@@ -10,7 +9,6 @@
     <p class="tamil users-ta">பயனர்கள்</p>
   </div>
 </section>
-
 <div class="container">
   <section class="section">
     <form method="get" action="/admin/users" class="search-form">
@@ -19,7 +17,6 @@
       {% if q %}<a class="btn btn-soft" href="/admin/users">Clear</a>{% endif %}
     </form>
     <p class="muted result-count">{{ total }} user{{ '' if total == 1 else 's' }} found</p>
-
     <div class="card table-card">
       <table class="table users-table">
         <thead>
@@ -30,7 +27,7 @@
         <tbody>
           {% for u in rows %}
           <tr>
-            <td data-label="User"><strong>{{ u.full_name }}</strong><br><span class="muted">{{ u.email }}</span></td>
+            <td data-label="User"><div class="cell-user"><strong>{{ u.full_name }}</strong><br><span class="muted">{{ u.email }}</span></div></td>
             <td data-label="Role"><span class="badge {% if u.role == 'admin' %}badge-ok{% endif %}">{{ u.role }}</span></td>
             <td data-label="Level">{{ u.level }}</td>
             <td data-label="XP">{{ u.xp }}</td>
@@ -39,7 +36,8 @@
             <td data-label="Status">
               {% if u.is_active %}<span class="badge">Active</span>{% else %}<span class="badge badge-error">Disabled</span>{% endif %}
             </td>
-            <td data-label="Actions" class="actions">
+            <td data-label="Actions">
+              <div class="actions">
               {% if u.id == current_user.id %}
                 <span class="muted">This is you</span>
               {% else %}
@@ -57,6 +55,7 @@
                   <button type="submit" class="btn btn-outline btn-sm">{{ 'Make learner' if u.role == 'admin' else 'Make admin' }}</button>
                 </form>
               {% endif %}
+              </div>
             </td>
           </tr>
           {% else %}
@@ -65,7 +64,6 @@
         </tbody>
       </table>
     </div>
-
     {% if pages > 1 %}
     <nav class="pager" aria-label="Pages">
       {% if page > 1 %}<a class="btn btn-soft btn-sm" href="/admin/users?q={{ q|urlencode }}&page={{ page - 1 }}">Previous</a>{% endif %}

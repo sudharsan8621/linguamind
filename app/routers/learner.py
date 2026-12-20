@@ -22,17 +22,20 @@ from app.web import render
 
 router = APIRouter()
 
-# Modules up to this phase are live. Bump it when a new phase goes online.
-LIVE_PHASE = 8
-
-# (title, Tamil title, description, phase when it goes live)
+# Learning modules shown on the dashboard.
 MODULES = [
-    ("Placement Test", "நிலை தேர்வு", "Find your level from A1 to C2.", 4),
-    ("Vocabulary Builder", "சொல்லகராதி", "Daily words with spaced repetition.", 5),
-    ("Grammar Checker", "இலக்கணச் சரிபார்ப்பு", "Find and understand your mistakes.", 6),
-    ("Writing Practice", "எழுத்துப் பயிற்சி", "Write and get a score with feedback.", 6),
-    ("Reading Practice", "வாசிப்புப் பயிற்சி", "Passages that match your level.", 7),
-    ("Mistake Tracker", "தவறு கண்காணிப்பு", "Weak topics and the next lessons for you.", 8),
+    {"key": "placement", "title": "Placement Test", "tamil": "நிலை தேர்வு",
+     "text": "Find your level from A1 to C2.", "url": "/placement"},
+    {"key": "vocab", "title": "Vocabulary Builder", "tamil": "சொல்லகராதி",
+     "text": "Daily words with spaced repetition.", "url": "/vocab"},
+    {"key": "grammar", "title": "Grammar Checker", "tamil": "இலக்கணச் சரிபார்ப்பு",
+     "text": "Find and understand your mistakes.", "url": "/grammar"},
+    {"key": "writing", "title": "Writing Practice", "tamil": "எழுத்துப் பயிற்சி",
+     "text": "Write and get a score with feedback.", "url": "/writing"},
+    {"key": "reading", "title": "Reading Practice", "tamil": "வாசிப்புப் பயிற்சி",
+     "text": "Passages that match your level.", "url": "/reading"},
+    {"key": "mistakes", "title": "Mistake Tracker", "tamil": "தவறு கண்காணிப்பு",
+     "text": "Weak topics and the next lessons for you.", "url": "/mistakes"},
 ]
 
 
@@ -49,7 +52,6 @@ def dashboard(request: Request, user: User = Depends(require_user), db: Session 
         "xp_level": row.xp // 100 + 1,  # simple XP level: every 100 XP is one level
         "xp_into": row.xp % 100,
         "modules": MODULES,
-        "live_phase": LIVE_PHASE,
         "vocab_due": vocab_service.due_count(db, row.id),
     }
     context.update(extras)

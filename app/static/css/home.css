@@ -29,52 +29,42 @@
 .btn-ghost { background: transparent; color: var(--white); border-color: var(--white); }
 .btn-ghost:hover { background: var(--rose-700); color: var(--white); }
 
-/* ---------- System status ---------- */
-.status-list { list-style: none; margin: 0; padding: 0; }
-.status-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rose-100);
-}
-.status-row:last-child { border-bottom: 0; }
-.status-label { font-weight: 600; color: var(--rose-900); }
-.status-value { text-align: right; word-break: break-word; }
-
-/* ---------- Feature cards ---------- */
-.feature-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.feature-top h3 { margin-bottom: 4px; }
-.feature-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
-.feature p:last-child { margin-bottom: 0; }
-
-/* ---------- Roadmap ---------- */
-.progress-caption { font-weight: 700; color: var(--rose-900); margin-bottom: 8px; }
-.phase-list { list-style: none; margin: 18px 0 0; padding: 0; }
-.phase-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rose-100);
-}
-.phase-item:last-child { border-bottom: 0; }
-.phase-no {
-  flex: 0 0 32px;
-  height: 32px;
+/* ---------- How it works ---------- */
+.steps { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.step { position: relative; padding-top: 28px; }
+.step-no {
+  position: absolute;
+  top: -16px;
+  left: 20px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--rose-100);
-  color: var(--rose-700);
+  background: var(--rose-600);
+  color: var(--white);
   font-weight: 800;
+  box-shadow: var(--shadow);
 }
-.phase-title { flex: 1; }
+.step-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
+.step p:last-child { margin-bottom: 0; }
+
+/* ---------- Feature cards ---------- */
+.feature { display: flex; flex-direction: column; }
+.feature h3 { margin-bottom: 4px; }
+.feature-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
+.feature p { margin-bottom: 10px; }
+.feature-link { margin-top: auto; font-weight: 700; }
+
+/* ---------- Call to action ---------- */
+.cta { text-align: center; border-top: 6px solid var(--rose-600); }
+.cta-ta { color: var(--rose-600); font-weight: 600; }
 
 @media (min-width: 640px) {
   .hero { padding: 56px 0 64px; }
   .hero h1 { font-size: 3.2rem; }
   .hero-actions { flex-direction: row; justify-content: center; max-width: none; }
   .hero-actions .btn { min-width: 190px; }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step { padding-top: 32px; }
 }

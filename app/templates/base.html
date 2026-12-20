@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e11d48">
+  <meta name="description" content="LinguaMind helps Tamil speakers learn English with lessons, vocabulary, grammar, writing and reading practice.">
   <title>{% block title %}Home{% endblock %} · LinguaMind</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23e11d48'/%3E%3Cpath d='M22 18v28h20' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/css/base.css?v={{ app_version }}">
@@ -48,6 +49,7 @@
       </div>
     </div>
   </header>
+
   {% if flashes %}
   <div class="container flash-area">
     {% for category, message in flashes %}
@@ -55,14 +57,17 @@
     {% endfor %}
   </div>
   {% endif %}
+
   <main class="page">
     {% block content %}{% endblock %}
   </main>
+
   <footer class="footer">
     <div class="container">
-      <p>© LinguaMind · English learning for Tamil speakers · <span class="tamil">ஆங்கிலம் கற்போம்</span> · <a href="/health">Status</a></p>
+      <p>© LinguaMind · English learning for Tamil speakers · <span class="tamil">ஆங்கிலம் கற்போம்</span></p>
     </div>
   </footer>
+
   <nav class="bottom-nav" aria-label="Quick navigation">
     {% if current_user and current_user.role == 'admin' %}
       <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>

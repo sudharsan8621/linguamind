@@ -6,28 +6,34 @@
 }
 .users-head h1 { color: var(--white); margin-bottom: 2px; }
 .users-ta { margin: 0; color: var(--rose-100); }
-
 .search-form { display: flex; flex-direction: column; gap: 10px; }
 .result-count { margin: 10px 0; }
-
-.table-card { padding: 0; overflow: hidden; }
+.table-card { padding: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .users-table th, .users-table td { vertical-align: middle; }
+.cell-user { min-width: 0; overflow-wrap: anywhere; }
 .users-table .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .empty { text-align: center; padding: 24px; }
-
-.pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px 0 0; }
+.pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 18px 0 0; }
 .pager-info { font-weight: 700; color: var(--rose-900); }
-
-/* Phones: every table row becomes a small card */
-@media (max-width: 799px) {
+/* Phones and tablets: every table row becomes a small card */
+@media (max-width: 1023px) {
   .users-table thead { display: none; }
   .users-table, .users-table tbody, .users-table tr, .users-table td { display: block; width: 100%; }
   .users-table tr { padding: 10px 14px; border-bottom: 6px solid var(--rose-50); }
-  .users-table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; padding: 6px 0; text-align: right; }
-  .users-table td::before { content: attr(data-label); font-weight: 700; color: var(--rose-900); text-align: left; }
+  .users-table td {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border: 0; padding: 6px 0; text-align: right;
+  }
+  .users-table td::before { content: attr(data-label); font-weight: 700; color: var(--rose-900); text-align: left; flex: 0 0 auto; }
+  .users-table td.empty { justify-content: center; text-align: center; }
   .users-table .actions { justify-content: flex-end; }
 }
-
+@media (max-width: 479px) {
+  .users-table td[data-label="Actions"] { flex-direction: column; align-items: stretch; text-align: left; }
+  .users-table td[data-label="Actions"] .actions { justify-content: flex-start; }
+  .users-table .actions .inline-form { flex: 1 1 130px; }
+  .users-table .actions .btn { width: 100%; }
+}
 @media (min-width: 640px) {
   .search-form { flex-direction: row; }
   .search-form input { flex: 1; }

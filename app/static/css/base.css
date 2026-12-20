@@ -2,7 +2,10 @@
    LinguaMind - shared base styles (rose theme).
    The palette is defined ONCE here. Every page links this file and uses
    only these variables for colour.
+   Mobile first: phones use the bottom navigation, screens of 1024px and
+   wider use the top navigation.
    ========================================================================== */
+
 :root {
   --rose-50: #fff1f2;
   --rose-100: #ffe4e6;
@@ -51,8 +54,17 @@ body {
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.6;
-  /* room for the fixed bottom navigation on phones */
+  overflow-wrap: break-word;
+  /* safety net: a wide element must never make the whole page scroll sideways */
+  overflow-x: hidden;
+  /* room for the fixed bottom navigation on phones and tablets */
   padding-bottom: var(--bottom-nav-height);
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
 }
 
 .page {
@@ -98,6 +110,9 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
 }
 .inline-form { display: inline; margin: 0; }
 
+/* fieldsets have a hidden min-width that pushes quiz pages off the screen on phones */
+fieldset { min-width: 0; }
+
 /* ---------- Top bar ---------- */
 .topbar {
   position: sticky;
@@ -126,6 +141,7 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
 .brand-mark {
   display: inline-grid;
   place-items: center;
+  flex: 0 0 36px;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -133,10 +149,13 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   color: var(--white);
   font-weight: 800;
 }
-
-.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .user-chip {
   display: none;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--rose-100);
@@ -145,18 +164,20 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   font-size: 0.9rem;
 }
 
-/* Desktop links (hidden on phones, where the bottom nav is used) */
-.nav-links { display: none; gap: 6px; }
+/* Desktop links (hidden on phones and tablets, where the bottom nav is used) */
+.nav-links { display: none; gap: 2px; }
 .nav-links a {
-  padding: 8px 14px;
+  padding: 8px 10px;
   border-radius: 999px;
   color: var(--text);
   font-weight: 600;
+  font-size: 0.93rem;
+  white-space: nowrap;
 }
 .nav-links a:hover { background: var(--rose-100); color: var(--rose-700); text-decoration: none; }
 .nav-links a.active { background: var(--rose-100); color: var(--rose-600); }
 
-/* ---------- Bottom navigation (phones) ---------- */
+/* ---------- Bottom navigation (phones and tablets) ---------- */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -170,17 +191,20 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   box-shadow: var(--shadow);
 }
 .nav-item {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
+  padding: 0 2px;
   color: var(--text);
   font-size: 0.72rem;
   font-weight: 600;
   border-top: 3px solid transparent;
 }
+.nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-item:hover { color: var(--rose-700); text-decoration: none; }
 .nav-item.active { color: var(--rose-600); border-top-color: var(--rose-600); }
 
@@ -191,6 +215,7 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   justify-content: center;
   gap: 8px;
   min-height: 48px;
+  max-width: 100%;
   padding: 12px 22px;
   border: 2px solid transparent;
   border-radius: 12px;
@@ -220,9 +245,11 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 20px;
+  min-width: 0;
 }
 .section { padding: 28px 0 4px; }
 .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.grid > * { min-width: 0; }
 
 /* ---------- Page headers (rose gradient band, used by inner pages) ---------- */
 .band {
@@ -242,6 +269,7 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   white-space: nowrap;
 }
 .badge-ok { background: var(--rose-600); color: var(--white); }
+.badge-live { background: var(--rose-600); color: var(--white); }
 .badge-error { background: var(--rose-900); color: var(--white); }
 .level-pill {
   display: inline-block;
@@ -287,6 +315,7 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
 input[type="text"], input[type="email"], input[type="password"], input[type="number"],
 select, textarea {
   width: 100%;
+  max-width: 100%;
   min-height: 48px;
   padding: 10px 14px;
   border: 2px solid var(--rose-200);
@@ -294,7 +323,7 @@ select, textarea {
   background: var(--white);
   color: var(--text);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1rem; /* 16px stops iPhones from zooming into the field */
 }
 textarea { min-height: 140px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--rose-500); box-shadow: 0 0 0 3px var(--rose-100); }
@@ -309,6 +338,7 @@ input.has-error { border-color: var(--rose-700); }
 
 /* ---------- Stat tiles (dashboard and admin) ---------- */
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.stat-grid > * { min-width: 0; }
 .stat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 10px; }
 .stat-num { font-size: 2rem; font-weight: 800; color: var(--rose-600); line-height: 1.1; }
 .stat-label { font-size: 0.9rem; font-weight: 600; color: var(--rose-900); }
@@ -321,8 +351,8 @@ input.has-error { border-color: var(--rose-700); }
 .chart-label { fill: var(--text); font-size: 11px; }
 .chart-value { fill: var(--rose-900); font-size: 12px; font-weight: 700; }
 
-/* ---------- Tables ---------- */
-.table-wrap { overflow-x: auto; }
+/* ---------- Tables (wrap every wide table in .table-wrap so it scrolls inside the card) ---------- */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 .table { width: 100%; border-collapse: collapse; }
 .table th { background: var(--rose-100); color: var(--rose-900); text-align: left; }
 .table th, .table td { padding: 10px 12px; border-bottom: 1px solid var(--rose-100); }
@@ -341,21 +371,39 @@ input.has-error { border-color: var(--rose-700); }
 }
 .footer p { margin: 0; }
 
-/* ---------- Tablet and desktop ---------- */
+/* ---------- Very small phones (320px) ---------- */
+@media (max-width: 359px) {
+  .container { padding: 0 12px; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.3rem; }
+  .card { padding: 16px; }
+  .btn { padding: 10px 16px; }
+  .stat-num { font-size: 1.7rem; }
+  .nav-item { font-size: 0.66rem; }
+  .brand-name { font-size: 1.05rem; }
+}
+
+/* ---------- Tablet ---------- */
 @media (min-width: 640px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
-  .stat-grid { grid-template-columns: repeat(4, 1fr); }
+  .stat-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   h1 { font-size: 2.3rem; }
 }
-@media (min-width: 768px) {
+
+/* ---------- Desktop: top navigation replaces the bottom navigation ---------- */
+@media (min-width: 1024px) {
   body { padding-bottom: 0; }
   .bottom-nav { display: none; }
-  .nav-links { display: flex; }
-  .user-chip { display: inline-block; }
-}
-@media (min-width: 960px) {
+  .topbar .container { max-width: 1240px; }
+  .nav-links { display: flex; flex-wrap: wrap; justify-content: center; }
   .grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+@media (min-width: 1200px) {
+  .user-chip { display: inline-block; }
+  .nav-links a { padding: 8px 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

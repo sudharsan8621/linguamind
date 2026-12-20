@@ -12,6 +12,7 @@
     </p>
   </div>
 </section>
+
 <div class="container">
   <section class="section">
     <div class="stat-grid">
@@ -33,6 +34,7 @@
       </div>
     </div>
   </section>
+
   <section class="section">
     <div class="card">
       <h2>Next XP level</h2>
@@ -42,11 +44,12 @@
       </div>
     </div>
   </section>
+
   <section class="section">
     <div class="card next-step">
       <h2>This week</h2>
       <p>
-        {% if active_today %}<span class="badge badge-ok">Done for today</span>{% else %}<span class="badge">Learn something today to keep your streak</span>{% endif %}
+        {% if active_today %}<span class="badge badge-ok">Done for today</span>{% else %}<span class="badge badge-wrap">Learn something today to keep your streak</span>{% endif %}
       </p>
       <p>{{ week_points }} points this week · {{ badges_earned }}/{{ badges_total }} badges earned</p>
       <div class="next-actions">
@@ -56,6 +59,7 @@
       </div>
     </div>
   </section>
+
   {% if not user.placement_done %}
   <section class="section">
     <div class="card next-step">
@@ -77,45 +81,31 @@
     </div>
   </section>
   {% endif %}
+
   <section class="section">
     <h2>Your learning path</h2>
-    <p class="muted">All modules are open now. Pick one and start learning.</p>
     <div class="grid">
-      {% for title, tamil, text, phase in modules %}
+      {% for m in modules %}
       <article class="card module">
         <div class="module-top">
-          <h3>{{ title }}</h3>
-          {% if phase <= live_phase %}
-          <span class="badge badge-live">Live</span>
-          {% else %}
-          <span class="badge">Phase {{ phase }}</span>
+          <h3>{{ m.title }}</h3>
+          {% if m.key == 'vocab' and vocab_due %}
+          <span class="badge">{{ vocab_due }} due</span>
           {% endif %}
         </div>
-        <p class="module-ta tamil">{{ tamil }}</p>
-        <p>{{ text }}</p>
-        {% if title == 'Placement Test' %}
-        <a class="btn btn-soft btn-sm module-link" href="/placement">Open</a>
-        {% elif title == 'Vocabulary Builder' %}
-        <p>{% if vocab_due %}<span class="badge">{{ vocab_due }} card{{ '' if vocab_due == 1 else 's' }} due</span>{% else %}<span class="muted">No cards due right now.</span>{% endif %}</p>
-        <a class="btn btn-soft btn-sm module-link" href="/vocab">Open</a>
-        {% elif title == 'Grammar Checker' %}
-        <a class="btn btn-soft btn-sm module-link" href="/grammar">Open</a>
-        {% elif title == 'Writing Practice' %}
-        <a class="btn btn-soft btn-sm module-link" href="/writing">Open</a>
-        {% elif title == 'Reading Practice' %}
-        <a class="btn btn-soft btn-sm module-link" href="/reading">Open</a>
-        {% elif title == 'Mistake Tracker' %}
-        <a class="btn btn-soft btn-sm module-link" href="/mistakes">Open</a>
-        {% endif %}
+        <p class="module-ta tamil">{{ m.tamil }}</p>
+        <p>{{ m.text }}</p>
+        <a class="btn btn-soft btn-sm module-link" href="{{ m.url }}">Open</a>
       </article>
       {% endfor %}
     </div>
   </section>
+
   {% if current_user.role == 'admin' %}
   <section class="section">
     <div class="card">
       <h2>Admin tools</h2>
-      <p>You are an admin. Open the admin panel to see users and statistics.</p>
+      <p>You are an admin. Open the admin panel to see users, content and model performance.</p>
       <a class="btn btn-primary" href="/admin">Open admin panel</a>
     </div>
   </section>

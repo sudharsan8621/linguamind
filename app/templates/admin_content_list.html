@@ -2,7 +2,6 @@
 {% from "_macros.html" import csrf %}
 {% block title %}{{ entity.title }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="/static/css/admin_content_list.css?v={{ app_version }}">{% endblock %}
-
 {% block content %}
 <section class="list-head">
   <div class="container">
@@ -11,7 +10,6 @@
     <p class="tamil list-ta">{{ entity.tamil }}</p>
   </div>
 </section>
-
 <div class="container">
   <section class="section">
     <form method="get" action="/admin/content/{{ entity.key }}" class="filter-form">
@@ -29,12 +27,10 @@
       <button type="submit" class="btn btn-primary">Filter</button>
       {% if has_filters %}<a class="btn btn-soft" href="/admin/content/{{ entity.key }}">Clear</a>{% endif %}
     </form>
-
     <div class="list-bar">
       <p class="muted">{{ total }} found</p>
       <a class="btn btn-primary" href="/admin/content/{{ entity.key }}/new{% if new_qs %}?{{ new_qs }}{% endif %}">Add {{ entity.singular }}</a>
     </div>
-
     <div class="card table-card">
       <table class="table content-table">
         <thead>
@@ -58,18 +54,20 @@
                 {% if row.is_active %}<span class="badge">Visible</span>{% else %}<span class="badge badge-error">Hidden</span>{% endif %}
               </td>
             {% endif %}
-            <td data-label="Actions" class="actions">
-              <a class="btn btn-outline btn-sm" href="/admin/content/{{ entity.key }}/{{ row.id }}/edit">Edit</a>
-              {% for label, url in entity.links %}
-                <a class="btn btn-soft btn-sm" href="{{ url.format(id=row.id) }}">{{ label }}</a>
-              {% endfor %}
-              {% if has_active %}
-                <form method="post" action="/admin/content/{{ entity.key }}/{{ row.id }}/toggle" class="inline-form">
-                  {{ csrf(csrf_token) }}
-                  <input type="hidden" name="back" value="{{ back }}">
-                  <button type="submit" class="btn btn-soft btn-sm">{{ 'Hide' if row.is_active else 'Show' }}</button>
-                </form>
-              {% endif %}
+            <td data-label="Actions">
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="/admin/content/{{ entity.key }}/{{ row.id }}/edit">Edit</a>
+                {% for label, url in entity.links %}
+                  <a class="btn btn-soft btn-sm" href="{{ url.format(id=row.id) }}">{{ label }}</a>
+                {% endfor %}
+                {% if has_active %}
+                  <form method="post" action="/admin/content/{{ entity.key }}/{{ row.id }}/toggle" class="inline-form">
+                    {{ csrf(csrf_token) }}
+                    <input type="hidden" name="back" value="{{ back }}">
+                    <button type="submit" class="btn btn-soft btn-sm">{{ 'Hide' if row.is_active else 'Show' }}</button>
+                  </form>
+                {% endif %}
+              </div>
             </td>
           </tr>
           {% else %}
@@ -78,7 +76,6 @@
         </tbody>
       </table>
     </div>
-
     {% if pages > 1 %}
     <nav class="pager" aria-label="Pages">
       {% if page > 1 %}<a class="btn btn-soft btn-sm" href="/admin/content/{{ entity.key }}?{{ qs }}{% if qs %}&{% endif %}page={{ page - 1 }}">Previous</a>{% endif %}
