@@ -6,15 +6,11 @@
 }
 .admin-head h1 { color: var(--white); margin-bottom: 2px; }
 .admin-ta { margin: 0; color: var(--rose-100); }
-
-.chart-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
-
+.chart-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .admin-link { display: block; color: var(--text); }
 a.admin-link:hover { text-decoration: none; border-color: var(--rose-400); }
 .admin-link h3 { color: var(--rose-900); }
 .admin-link p { margin-bottom: 10px; }
-.muted-card { opacity: 0.75; }
-
 @media (min-width: 860px) {
-  .chart-grid { grid-template-columns: 1fr 1fr; }
+  .chart-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
