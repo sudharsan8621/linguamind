@@ -2,10 +2,9 @@
    LinguaMind - shared base styles (rose theme).
    The palette is defined ONCE here. Every page links this file and uses
    only these variables for colour.
-   Mobile first: phones use the bottom navigation, screens of 1024px and
-   wider use the top navigation.
+   Mobile first: phones and tablets use the Menu button (top) and the bottom
+   navigation. Screens of 1024px and wider use the top navigation.
    ========================================================================== */
-
 :root {
   --rose-50: #fff1f2;
   --rose-100: #ffe4e6;
@@ -18,7 +17,6 @@
   --rose-900: #4c0519;
   --text: #1f2937;
   --white: #ffffff;
-
   /* Non-colour design tokens */
   --radius: 14px;
   --radius-sm: 10px;
@@ -26,24 +24,20 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Tamil", "Nirmala UI", "Latha", Arial, sans-serif;
   --bottom-nav-height: 64px;
 }
-
 /* Softer, rose-tinted shadow where the browser supports colour mixing */
 @supports (color: color-mix(in srgb, red, blue)) {
   :root {
     --shadow: 0 6px 20px color-mix(in srgb, var(--rose-500) 14%, transparent);
   }
 }
-
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-
 html {
   -webkit-text-size-adjust: 100%;
 }
-
 body {
   margin: 0;
   min-height: 100vh;
@@ -60,25 +54,21 @@ body {
   /* room for the fixed bottom navigation on phones and tablets */
   padding-bottom: var(--bottom-nav-height);
 }
-
 img,
 svg,
 video {
   max-width: 100%;
 }
-
 .page {
   flex: 1 0 auto;
   width: 100%;
 }
-
 .container {
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
   padding: 0 16px;
 }
-
 /* ---------- Typography ---------- */
 h1, h2, h3, h4 {
   color: var(--rose-900);
@@ -89,18 +79,15 @@ h1 { font-size: 1.9rem; }
 h2 { font-size: 1.45rem; }
 h3 { font-size: 1.15rem; }
 p { margin: 0 0 12px; }
-
 a {
   color: var(--rose-600);
   text-decoration: none;
 }
 a:hover { color: var(--rose-700); text-decoration: underline; }
-
 :focus-visible {
   outline: 3px solid var(--rose-400);
   outline-offset: 2px;
 }
-
 .muted { color: var(--text); opacity: 0.75; }
 .tamil { font-family: "Noto Sans Tamil", "Nirmala UI", "Latha", var(--font); line-height: 1.7; }
 .center { text-align: center; }
@@ -109,10 +96,8 @@ a:hover { color: var(--rose-700); text-decoration: underline; }
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 .inline-form { display: inline; margin: 0; }
-
 /* fieldsets have a hidden min-width that pushes quiz pages off the screen on phones */
 fieldset { min-width: 0; }
-
 /* ---------- Top bar ---------- */
 .topbar {
   position: sticky;
@@ -163,9 +148,10 @@ fieldset { min-width: 0; }
   font-weight: 700;
   font-size: 0.9rem;
 }
-
-/* Desktop links (hidden on phones and tablets, where the bottom nav is used) */
-.nav-links { display: none; gap: 2px; }
+/* The top logout button is for desktop only. Phones use the Menu panel. */
+.topbar-actions .logout-form { display: none; }
+/* Desktop links (hidden on phones and tablets, where the Menu and bottom nav are used) */
+.nav-links { display: none; gap: 2px; align-items: center; }
 .nav-links a {
   padding: 8px 10px;
   border-radius: 999px;
@@ -176,7 +162,68 @@ fieldset { min-width: 0; }
 }
 .nav-links a:hover { background: var(--rose-100); color: var(--rose-700); text-decoration: none; }
 .nav-links a.active { background: var(--rose-100); color: var(--rose-600); }
-
+/* ---------- Menu button and panel (phones and tablets, no JavaScript) ---------- */
+.menu > summary,
+.dropdown > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.menu > summary::-webkit-details-marker,
+.dropdown > summary::-webkit-details-marker { display: none; }
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--rose-100);
+  color: var(--rose-700);
+  font-weight: 700;
+  font-size: 0.95rem;
+  user-select: none;
+}
+.menu[open] > .menu-btn { background: var(--rose-600); color: var(--white); }
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: calc(100vh - 60px - var(--bottom-nav-height));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--white);
+  border-bottom: 1px solid var(--rose-200);
+  box-shadow: var(--shadow);
+  padding: 8px 0 16px;
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 24px;
+}
+.menu-group { min-width: 0; }
+.menu-title {
+  margin: 12px 0 4px;
+  padding: 0 12px;
+  color: var(--rose-600);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.menu-group a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+}
+.menu-group a:hover { background: var(--rose-100); color: var(--rose-700); text-decoration: none; }
+.menu-group a.active { background: var(--rose-100); color: var(--rose-600); }
+.menu-logout { margin-top: 16px; }
 /* ---------- Bottom navigation (phones and tablets) ---------- */
 .bottom-nav {
   position: fixed;
@@ -207,7 +254,6 @@ fieldset { min-width: 0; }
 .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-item:hover { color: var(--rose-700); text-decoration: none; }
 .nav-item.active { color: var(--rose-600); border-top-color: var(--rose-600); }
-
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
@@ -237,7 +283,6 @@ fieldset { min-width: 0; }
 .btn-block { display: flex; width: 100%; }
 .btn-sm { min-height: 40px; padding: 8px 16px; font-size: 0.9rem; border-radius: 10px; }
 .btn-disabled { opacity: 0.6; cursor: not-allowed; }
-
 /* ---------- Cards, sections, grids ---------- */
 .card {
   background: var(--white);
@@ -250,13 +295,11 @@ fieldset { min-width: 0; }
 .section { padding: 28px 0 4px; }
 .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 .grid > * { min-width: 0; }
-
 /* ---------- Page headers (rose gradient band, used by inner pages) ---------- */
 .band {
   background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
   color: var(--white);
 }
-
 /* ---------- Badges and pills ---------- */
 .badge {
   display: inline-block;
@@ -279,7 +322,6 @@ fieldset { min-width: 0; }
   color: var(--rose-700);
   font-weight: 800;
 }
-
 /* ---------- Progress bar ---------- */
 .progress {
   width: 100%;
@@ -293,7 +335,6 @@ fieldset { min-width: 0; }
   background: linear-gradient(90deg, var(--rose-400), var(--rose-600));
   border-radius: 999px;
 }
-
 /* ---------- Alerts and flash messages ---------- */
 .flash-area { padding-top: 14px; }
 .alert {
@@ -308,7 +349,6 @@ fieldset { min-width: 0; }
 .alert-success { background: var(--rose-100); border-left-color: var(--rose-600); }
 .alert-info { background: var(--rose-50); border: 1px solid var(--rose-200); border-left: 5px solid var(--rose-400); }
 .alert-error { background: var(--rose-50); border: 1px solid var(--rose-300); border-left: 5px solid var(--rose-700); }
-
 /* ---------- Forms ---------- */
 .field { margin-bottom: 16px; }
 .field label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--rose-900); }
@@ -330,19 +370,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--r
 input.has-error { border-color: var(--rose-700); }
 .field-hint { margin: 6px 0 0; font-size: 0.88rem; color: var(--text); opacity: 0.75; }
 .field-error { margin: 6px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--rose-700); }
-
 /* Auth cards are shared by the login and register pages */
 .auth-wrap { padding: 28px 0 8px; }
 .auth-card { max-width: 460px; margin: 0 auto; padding: 24px 20px; }
 .auth-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 18px; }
-
 /* ---------- Stat tiles (dashboard and admin) ---------- */
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .stat-grid > * { min-width: 0; }
 .stat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 10px; }
 .stat-num { font-size: 2rem; font-weight: 800; color: var(--rose-600); line-height: 1.1; }
 .stat-label { font-size: 0.9rem; font-weight: 600; color: var(--rose-900); }
-
 /* ---------- Charts (inline SVG made in Python, rose shades only) ---------- */
 .chart { display: block; width: 100%; height: auto; max-width: 560px; margin: 8px auto 0; }
 .chart-bar { fill: var(--rose-400); }
@@ -350,14 +387,12 @@ input.has-error { border-color: var(--rose-700); }
 .chart-axis { stroke: var(--rose-200); stroke-width: 2; }
 .chart-label { fill: var(--text); font-size: 11px; }
 .chart-value { fill: var(--rose-900); font-size: 12px; font-weight: 700; }
-
 /* ---------- Tables (wrap every wide table in .table-wrap so it scrolls inside the card) ---------- */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 .table { width: 100%; border-collapse: collapse; }
 .table th { background: var(--rose-100); color: var(--rose-900); text-align: left; }
 .table th, .table td { padding: 10px 12px; border-bottom: 1px solid var(--rose-100); }
 .table tr:hover td { background: var(--rose-50); }
-
 /* ---------- Footer ---------- */
 .footer {
   flex-shrink: 0;
@@ -370,7 +405,6 @@ input.has-error { border-color: var(--rose-700); }
   text-align: center;
 }
 .footer p { margin: 0; }
-
 /* ---------- Very small phones (320px) ---------- */
 @media (max-width: 359px) {
   .container { padding: 0 12px; }
@@ -381,29 +415,60 @@ input.has-error { border-color: var(--rose-700); }
   .stat-num { font-size: 1.7rem; }
   .nav-item { font-size: 0.66rem; }
   .brand-name { font-size: 1.05rem; }
+  .menu-btn { padding: 8px 12px; }
 }
-
 /* ---------- Tablet ---------- */
 @media (min-width: 640px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
   .stat-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   h1 { font-size: 2.3rem; }
 }
-
-/* ---------- Desktop: top navigation replaces the bottom navigation ---------- */
+/* ---------- Desktop: top navigation replaces the Menu and the bottom navigation ---------- */
 @media (min-width: 1024px) {
   body { padding-bottom: 0; }
   .bottom-nav { display: none; }
+  .menu { display: none; }
+  .topbar-actions .logout-form { display: inline; }
   .topbar .container { max-width: 1240px; }
   .nav-links { display: flex; flex-wrap: wrap; justify-content: center; }
   .grid { grid-template-columns: repeat(3, 1fr); }
+  /* dropdowns for the Learn, Track and Admin groups */
+  .nav-links .dropdown { position: relative; }
+  .dropdown > summary {
+    padding: 8px 10px;
+    border-radius: 999px;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.93rem;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .dropdown > summary::after { content: "\25BE"; margin-left: 6px; font-size: 0.8em; }
+  .dropdown > summary:hover,
+  .dropdown[open] > summary { background: var(--rose-100); color: var(--rose-700); }
+  .dropdown > summary.active { background: var(--rose-100); color: var(--rose-600); }
+  .dropdown-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    min-width: 210px;
+    padding: 6px;
+    background: var(--white);
+    border: 1px solid var(--rose-100);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+  .dropdown-right .dropdown-panel { left: auto; right: 0; }
+  .nav-links .dropdown-panel a { padding: 10px 12px; border-radius: 8px; }
 }
-
 @media (min-width: 1200px) {
   .user-chip { display: inline-block; }
   .nav-links a { padding: 8px 14px; }
+  .dropdown > summary { padding: 8px 14px; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

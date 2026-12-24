@@ -1,0 +1,168 @@
+Folder PATH listing for volume Sudharsan
+Volume serial number is 28C3-58CA
+E:\PG\AI\LINGUAMIND\APP
+|   auth.py
+|   charts.py
+|   config.py
+|   constants.py
+|   database.py
+|   grammar_service.py
+|   main.py
+|   mistake_service.py
+|   placement_service.py
+|   progress_service.py
+|   reading_service.py
+|   security.py
+|   srs.py
+|   startup.py
+|   topics.py
+|   validators.py
+|   vocab_service.py
+|   web.py
+|   writing_service.py
+|   __init__.py
+|   
++---ml
+|       adaptive.py
+|       bootstrap.py
+|       grammar_data.py
+|       grammar_model.py
+|       grammar_rules.py
+|       level_model.py
+|       reading_model.py
+|       registry.py
+|       retrain.py
+|       synthetic.py
+|       weak_topics.py
+|       writing_model.py
+|       __init__.py
+|       
++---models
+|       app_meta.py
+|       content.py
+|       learning.py
+|       login_attempt.py
+|       ml_model.py
+|       reading.py
+|       user.py
+|       vocab.py
+|       writing.py
+|       __init__.py
+|       
++---routers
+|       accounts.py
+|       admin.py
+|       admin_content.py
+|       admin_models.py
+|       grammar.py
+|       health.py
+|       internal.py
+|       learner.py
+|       mistakes.py
+|       pages.py
+|       placement.py
+|       progress.py
+|       reading.py
+|       vocab.py
+|       writing.py
+|       __init__.py
+|       
++---seed
+|       lessons.py
+|       loader.py
+|       passages_a.py
+|       passages_b.py
+|       passages_c.py
+|       questions_a.py
+|       questions_b.py
+|       questions_c.py
+|       vocab_a1.py
+|       vocab_a2.py
+|       vocab_b1.py
+|       vocab_b2.py
+|       vocab_c.py
+|       __init__.py
+|       
++---static
+|   \---css
+|           account.css
+|           admin.css
+|           admin_content_form.css
+|           admin_content_home.css
+|           admin_content_list.css
+|           admin_models.css
+|           admin_users.css
+|           base.css
+|           dashboard.css
+|           error.css
+|           grammar_home.css
+|           grammar_result.css
+|           home.css
+|           leaderboard.css
+|           lesson_view.css
+|           login.css
+|           mistakes_home.css
+|           mistake_practice.css
+|           mistake_practice_result.css
+|           placement_intro.css
+|           placement_question.css
+|           placement_result.css
+|           progress_home.css
+|           reading_home.css
+|           reading_read.css
+|           reading_result.css
+|           register.css
+|           vocab_home.css
+|           vocab_review.css
+|           vocab_today.css
+|           vocab_words.css
+|           writing_home.css
+|           writing_result.css
+|           
+\---templates
+        account.html
+        admin_content_form.html
+        admin_content_home.html
+        admin_content_list.html
+        admin_home.html
+        admin_models.html
+        admin_users.html
+        base.html
+        dashboard.html
+        error.html
+        grammar_home.html
+        grammar_result.html
+        home.html
+        leaderboard.html
+        lesson_view.html
+        login.html
+        mistakes_home.html
+        mistake_practice.html
+        mistake_practice_result.html
+        placement_intro.html
+        placement_question.html
+        placement_result.html
+        progress_home.html
+        reading_home.html
+        reading_read.html
+        reading_result.html
+        register.html
+        vocab_home.html
+        vocab_review.html
+        vocab_today.html
+        vocab_words.html
+        writing_home.html
+        writing_result.html
+        _macros.html
+        
+.github
+.gitignore
+.python-version
+app
+cls
+code.txt
+cscript
+render.yaml
+requirements.txt
+split.js
+tree.txt
