@@ -1,912 +1,1535 @@
-===== app\templates\base.html ===== 
-{% from "_macros.html" import icon, csrf %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e11d48">
-  <meta name="description" content="LinguaMind helps Tamil speakers learn English with lessons, vocabulary, grammar, writing and reading practice.">
-  <title>{% block title %}Home{% endblock %} · LinguaMind</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23e11d48'/%3E%3Cpath d='M22 18v28h20' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/css/base.css?v={{ app_version }}">
-  {% block page_css %}{% endblock %}
-</head>
-<body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="brand" href="/" aria-label="LinguaMind home">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">LinguaMind</span>
-      </a>
-      <nav class="nav-links" aria-label="Main">
-        <a href="/" class="{% if active == 'home' %}active{% endif %}">Home</a>
-        {% if current_user %}
-          <a href="/dashboard" class="{% if active == 'dashboard' %}active{% endif %}">Dashboard</a>
-          <a href="/mistakes" class="{% if active == 'mistakes' %}active{% endif %}">Mistakes</a>
-          <a href="/progress" class="{% if active == 'progress' %}active{% endif %}">Progress</a>
-          <a href="/leaderboard" class="{% if active == 'leaderboard' %}active{% endif %}">Leaderboard</a>
-          <a href="/account" class="{% if active == 'account' %}active{% endif %}">Account</a>
-          {% if current_user.role == 'admin' %}
-            <a href="/admin" class="{% if active == 'admin' %}active{% endif %}">Admin</a>
-            <a href="/admin/content" class="{% if active == 'admin_content' %}active{% endif %}">Content</a>
-            <a href="/admin/users" class="{% if active == 'admin_users' %}active{% endif %}">Users</a>
-          {% endif %}
-        {% else %}
-          <a href="/login" class="{% if active == 'login' %}active{% endif %}">Login</a>
-          <a href="/register" class="{% if active == 'register' %}active{% endif %}">Register</a>
-        {% endif %}
-      </nav>
-      <div class="topbar-actions">
-        {% if current_user %}
-          <span class="user-chip">{{ current_user.first_name }}</span>
-          <form method="post" action="/logout" class="inline-form">
-            {{ csrf(csrf_token) }}
-            <button type="submit" class="btn btn-soft btn-sm">Logout</button>
-          </form>
-        {% else %}
-          <a class="btn btn-primary btn-sm" href="/login">Login</a>
-        {% endif %}
-      </div>
-    </div>
-  </header>
+===== app\main.py ===== 
+"""FastAPI application entry point."""
+import logging
+from contextlib import asynccontextmanager
 
-  {% if flashes %}
-  <div class="container flash-area">
-    {% for category, message in flashes %}
-      <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
-    {% endfor %}
-  </div>
-  {% endif %}
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
-  <main class="page">
-    {% block content %}{% endblock %}
-  </main>
+from app.auth import NeedLogin
+from app.config import settings
+from app.routers import (
+    accounts,
+    admin,
+    admin_content,
+    admin_models,
+    grammar,
+    health,
+    internal,
+    learner,
+    mistakes,
+    pages,
+    placement,
+    progress,
+    reading,
+    vocab,
+    writing,
+)
+from app.startup import run_startup
+from app.web import BASE_DIR, render
 
-  <footer class="footer">
-    <div class="container">
-      <p>© LinguaMind · English learning for Tamil speakers · <span class="tamil">ஆங்கிலம் கற்போம்</span></p>
-    </div>
-  </footer>
+log = logging.getLogger("linguamind.main")
 
-  <nav class="bottom-nav" aria-label="Quick navigation">
-    {% if current_user and current_user.role == 'admin' %}
-      <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>
-      <a href="/admin" class="nav-item {% if active == 'admin' %}active{% endif %}">{{ icon('shield') }}<span>Admin</span></a>
-      <a href="/admin/content" class="nav-item {% if active == 'admin_content' %}active{% endif %}">{{ icon('book') }}<span>Content</span></a>
-      <a href="/admin/users" class="nav-item {% if active == 'admin_users' %}active{% endif %}">{{ icon('users') }}<span>Users</span></a>
-      <a href="/account" class="nav-item {% if active == 'account' %}active{% endif %}">{{ icon('user') }}<span>Account</span></a>
-    {% elif current_user %}
-      <a href="/dashboard" class="nav-item {% if active == 'dashboard' %}active{% endif %}">{{ icon('dashboard') }}<span>Dashboard</span></a>
-      <a href="/mistakes" class="nav-item {% if active == 'mistakes' %}active{% endif %}">{{ icon('target') }}<span>Mistakes</span></a>
-      <a href="/progress" class="nav-item {% if active == 'progress' %}active{% endif %}">{{ icon('chart') }}<span>Progress</span></a>
-      <a href="/leaderboard" class="nav-item {% if active == 'leaderboard' %}active{% endif %}">{{ icon('trophy') }}<span>Ranking</span></a>
-      <a href="/account" class="nav-item {% if active == 'account' %}active{% endif %}">{{ icon('user') }}<span>Account</span></a>
-    {% else %}
-      <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">{{ icon('home') }}<span>Home</span></a>
-      <a href="/login" class="nav-item {% if active == 'login' %}active{% endif %}">{{ icon('login') }}<span>Login</span></a>
-      <a href="/register" class="nav-item {% if active == 'register' %}active{% endif %}">{{ icon('register') }}<span>Register</span></a>
-    {% endif %}
-  </nav>
-</body>
-</html>
-===== app\templates\_macros.html ===== 
-{# Small reusable pieces: icons, CSRF field and form fields. #}
-{% macro icon(name) -%}
-<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  {%- if name == 'home' %}<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>
-  {%- elif name == 'dashboard' %}<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
-  {%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
-  {%- elif name == 'login' %}<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>
-  {%- elif name == 'register' %}<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>
-  {%- elif name == 'shield' %}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>
-  {%- elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5 7-5s7 1.5 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.5 4 2 4 5"/>
-  {%- elif name == 'book' %}<path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M4 16a4 4 0 0 1 4-4h12"/>
-  {%- elif name == 'chart' %}<path d="M5 20V11M11 20V4M17 20v-6"/><path d="M2 20h20"/>
-  {%- elif name == 'trophy' %}<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>
-  {%- elif name == 'target' %}<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>
-  {%- endif %}
-</svg>
-{%- endmacro %}
 
-{% macro csrf(token) -%}
-<input type="hidden" name="csrf_token" value="{{ token }}">
-{%- endmacro %}
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Runs once when the server boots: tables, admin account, seed data, first model training.
+    await run_in_threadpool(run_startup)
+    yield
+    log.info("%s is shutting down", settings.app_name)
 
-{% macro field(label, name, type="text", value="", error="", autocomplete="", hint="", maxlength=254, required=True) -%}
-<div class="field">
-  <label for="f-{{ name }}">{{ label }}</label>
-  <input id="f-{{ name }}" type="{{ type }}" name="{{ name }}" value="{{ value }}" maxlength="{{ maxlength }}"
-         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
-         {% if required %}required{% endif %}
-         {% if error %}class="has-error" aria-invalid="true"{% endif %}>
-  {% if hint %}<p class="field-hint">{{ hint }}</p>{% endif %}
-  {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
-</div>
-{%- endmacro %}
-===== app\static\css\base.css ===== 
-/* ==========================================================================
-   LinguaMind - shared base styles (rose theme).
-   The palette is defined ONCE here. Every page links this file and uses
-   only these variables for colour.
-   Mobile first: phones use the bottom navigation, screens of 1024px and
-   wider use the top navigation.
-   ========================================================================== */
 
-:root {
-  --rose-50: #fff1f2;
-  --rose-100: #ffe4e6;
-  --rose-200: #fecdd3;
-  --rose-300: #fda4af;
-  --rose-400: #fb7185;
-  --rose-500: #f43f5e;
-  --rose-600: #e11d48;
-  --rose-700: #be123c;
-  --rose-900: #4c0519;
-  --text: #1f2937;
-  --white: #ffffff;
+# API docs are switched off: this is a server-rendered site, not a public API.
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=lifespan,
+)
 
-  /* Non-colour design tokens */
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow: 0 6px 18px var(--rose-100);
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Tamil", "Nirmala UI", "Latha", Arial, sans-serif;
-  --bottom-nav-height: 64px;
+# Signed session cookie (only the user id, CSRF token and flash messages are stored in it).
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.secret_key,
+    session_cookie="lm_session",
+    max_age=60 * 60 * 24 * 14,
+    same_site="lax",
+    https_only=settings.env == "production",
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'self'",
+    )
+    if request.url.path.startswith("/static"):
+        # CSS links carry ?v=<app version>, so a one-day browser cache is safe and faster on mobile.
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    else:
+        # Pages are personal: do not let the browser keep them after logout.
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+# Added last = outermost: compresses HTML and CSS responses (saves mobile data).
+app.add_middleware(GZipMiddleware, minimum_size=800)
+
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="14" fill="#e11d48"/>'
+    '<text x="32" y="46" font-size="38" font-weight="700" text-anchor="middle" '
+    'fill="#ffffff" font-family="Arial,sans-serif">L</text></svg>'
+)
+
+ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Disallow: /admin\n"
+    "Disallow: /internal\n"
+    "Disallow: /account\n"
+)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(
+        content=FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    return PlainTextResponse(ROBOTS_TXT, headers={"Cache-Control": "public, max-age=86400"})
+
+
+app.include_router(health.router)
+app.include_router(pages.router)
+app.include_router(accounts.router)
+app.include_router(learner.router)
+app.include_router(placement.router)
+app.include_router(vocab.router)
+app.include_router(grammar.router)
+app.include_router(writing.router)
+app.include_router(reading.router)
+app.include_router(mistakes.router)
+app.include_router(progress.router)
+app.include_router(admin.router)
+app.include_router(admin_content.router)
+app.include_router(admin_models.router)
+app.include_router(internal.router)
+
+# code -> (title, English message, Tamil message)
+ERROR_TEXT = {
+    403: ("Access denied", "You do not have permission to open this page.",
+          "இந்தப் பக்கத்தைப் பார்க்க உங்களுக்கு அனுமதி இல்லை."),
+    404: ("Page not found", "We could not find the page you were looking for.",
+          "நீங்கள் தேடிய பக்கம் கிடைக்கவில்லை."),
+    405: ("Method not allowed", "This page cannot be opened this way.",
+          "இந்தப் பக்கத்தை இப்படித் திறக்க முடியாது."),
+    422: ("Invalid request", "Some of the information sent was not valid.",
+          "அனுப்பிய தகவலில் சில தவறுகள் உள்ளன."),
+    429: ("Too many requests", "Please wait a little and try again.",
+          "சிறிது நேரம் காத்திருந்து மீண்டும் முயலுங்கள்."),
+    500: ("Something went wrong", "An unexpected error happened on our side. Please try again soon.",
+          "ஏதோ தவறு நடந்துவிட்டது. சிறிது நேரம் கழித்து முயலுங்கள்."),
 }
 
-/* Softer, rose-tinted shadow where the browser supports colour mixing */
-@supports (color: color-mix(in srgb, red, blue)) {
-  :root {
-    --shadow: 0 6px 20px color-mix(in srgb, var(--rose-500) 14%, transparent);
-  }
+CSRF_TEXT = (
+    "Form expired",
+    "Your form session expired or was not valid. Please go back, reload the page and try again.",
+    "படிவத்தின் நேரம் முடிந்துவிட்டது. பக்கத்தை மீண்டும் ஏற்றி முயலுங்கள்.",
+)
+
+
+def _error_context(code: int, detail=None):
+    if code == 403 and detail == "csrf":
+        title, message, tamil = CSRF_TEXT
+    else:
+        title, message, tamil = ERROR_TEXT.get(code, ERROR_TEXT[500])
+    return {"code": code, "title": title, "message": message, "tamil": tamil, "active": ""}
+
+
+@app.exception_handler(NeedLogin)
+async def need_login_handler(_request: Request, exc: NeedLogin):
+    return RedirectResponse(exc.location, status_code=303)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    context = _error_context(exc.status_code, exc.detail)
+    return await run_in_threadpool(render, request, "error.html", context, exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, _exc: RequestValidationError):
+    return await run_in_threadpool(render, request, "error.html", _error_context(422), 422)
+
+
+@app.exception_handler(Exception)
+async def server_error_handler(request: Request, exc: Exception):
+    log.exception("Unhandled error on %s %s", request.method, request.url.path)
+    try:
+        return await run_in_threadpool(render, request, "error.html", _error_context(500), 500)
+    except Exception:  # noqa: BLE001 - last-resort page if even the template fails
+        return HTMLResponse("<h1>500 - Something went wrong</h1><p>Please try again soon.</p>", status_code=500)
+===== app\web.py ===== 
+"""Shared Jinja2 environment so every router renders templates the same way."""
+import logging
+from pathlib import Path
+
+from fastapi import Request
+from fastapi.templating import Jinja2Templates
+
+from app.auth import load_user, pop_flashes
+from app.config import settings
+from app.security import get_csrf_token
+from app.topics import topic_name
+
+log = logging.getLogger("linguamind.web")
+
+BASE_DIR = Path(__file__).resolve().parent
+
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates.env.globals.update(
+    app_name=settings.app_name,
+    app_version=settings.app_version,
+    topic_name=topic_name,
+)
+
+
+def render(request: Request, name: str, context: dict = None, status_code: int = 200):
+    """Render a template. Autoescaping is on for .html files (protects against XSS).
+
+    Every page automatically gets: current_user, csrf_token and flashes.
+    """
+    ctx = dict(context or {})
+    if "current_user" not in ctx:
+        try:
+            ctx["current_user"] = load_user(request)
+        except Exception as exc:  # noqa: BLE001
+            log.error("render: could not load user: %s", exc)
+            ctx["current_user"] = None
+    ctx.setdefault("csrf_token", get_csrf_token(request))
+    ctx.setdefault("flashes", pop_flashes(request))
+    ctx.setdefault("active", "")
+    return templates.TemplateResponse(request, name, ctx, status_code=status_code)
+===== app\startup.py ===== 
+"""Everything that must happen when the server boots (tables, admin account, seed data, first ML model)."""
+import logging
+import time
+from datetime import datetime, timezone
+
+from app import database
+from app.config import settings
+from app.constants import ROLE_ADMIN
+from app.ml.bootstrap import ensure_models
+from app.models.app_meta import AppMeta
+from app.models.user import User
+from app.security import hash_password
+from app.seed.loader import seed_if_empty
+from app.validators import validate_email, validate_password
+
+log = logging.getLogger("linguamind.startup")
+
+
+def _set_meta(db, key, value):
+    row = db.get(AppMeta, key)
+    if row is None:
+        db.add(AppMeta(key=key, value=value))
+    else:
+        row.value = value
+
+
+def record_boot():
+    """Count server starts in app_meta. Proves the database can be read and written."""
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    with database.SessionLocal() as db:
+        row = db.get(AppMeta, "boot_count")
+        count = int(row.value) + 1 if row is not None else 1
+        _set_meta(db, "boot_count", str(count))
+        if db.get(AppMeta, "first_boot_at") is None:
+            _set_meta(db, "first_boot_at", now)
+        _set_meta(db, "last_boot_at", now)
+        db.commit()
+    return count
+
+
+def get_boot_info():
+    """Return boot info for the home page, or None if the database is unavailable."""
+    if database.SessionLocal is None:
+        return None
+    try:
+        with database.SessionLocal() as db:
+            rows = {r.key: r.value for r in db.query(AppMeta).all()}
+        return {
+            "boot_count": rows.get("boot_count", "0"),
+            "first_boot_at": rows.get("first_boot_at", "-"),
+            "last_boot_at": rows.get("last_boot_at", "-"),
+        }
+    except Exception as exc:  # noqa: BLE001
+        log.error("Could not read boot info: %s", exc)
+        return None
+
+
+def ensure_admin():
+    """Create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD (only if it does not exist yet)."""
+    if not settings.admin_email or not settings.admin_password:
+        log.info("ADMIN_EMAIL / ADMIN_PASSWORD not set - no admin account is created automatically.")
+        return
+    email, email_error = validate_email(settings.admin_email)
+    if email_error:
+        log.error("ADMIN_EMAIL is not valid (%s). Admin was not created.", email_error)
+        return
+    with database.SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+        if user is None:
+            password_error = validate_password(settings.admin_password)
+            if password_error:
+                log.error("ADMIN_PASSWORD is too weak (%s). Admin was not created.", password_error)
+                return
+            db.add(
+                User(
+                    email=email,
+                    full_name=settings.admin_name[:60],
+                    password_hash=hash_password(settings.admin_password),
+                    role=ROLE_ADMIN,
+                    placement_done=True,
+                    level="C2",
+                )
+            )
+            db.commit()
+            log.info("Admin account created for %s", email)
+        elif user.role != ROLE_ADMIN or not user.is_active:
+            user.role = ROLE_ADMIN
+            user.is_active = True
+            db.commit()
+            log.info("Existing account %s was promoted to admin.", email)
+        else:
+            log.info("Admin account %s already exists.", email)
+
+
+def run_startup():
+    log.info("=== %s v%s starting (env=%s) ===", settings.app_name, settings.app_version, settings.env)
+    if database.engine is None:
+        log.warning("No DATABASE_URL: starting in degraded mode (no database).")
+        return
+    # Neon may be asleep (auto-suspend); the first connection can need a few tries.
+    for attempt in range(1, 4):
+        try:
+            database.init_db()
+            log.info("Database tables are ready.")
+            ensure_admin()
+            seed_if_empty()  # fills empty content tables (never raises)
+            ensure_models()  # synthetic data + first level model if none exists (never raises)
+            count = record_boot()
+            log.info("Startup complete. This is boot #%s.", count)
+            return
+        except Exception as exc:  # noqa: BLE001
+            log.error("Startup database step failed (attempt %s/3): %s", attempt, exc)
+            if attempt < 3:
+                time.sleep(3)
+    log.error("Database is not reachable. The app keeps running in degraded mode; check /health.")
+===== app\grammar_service.py ===== 
+"""Grammar Checker service: validate text, run rules + ML classifier, save the result."""
+import json
+import re
+from datetime import datetime
+from typing import Optional, Tuple
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.charts import bar_chart_svg
+from app.ml import grammar_model, grammar_rules, log
+from app.models.learning import Interaction
+from app.models.user import User
+from app.models.writing import TextSubmission
+
+KIND = "grammar"
+DAILY_XP_CHECKS = 10      # only the first 10 checks of a day give XP (stops XP farming)
+ML_MIN_CONFIDENCE = 0.6   # show the model's second opinion only when it is fairly sure
+MAX_INTERACTIONS = 10
+
+
+def validate(text: str) -> Tuple[str, Optional[str]]:
+    """Clean the text and return (clean_text, error_message or None)."""
+    t = (text or "").replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "").strip()
+    if len(t) < 3 or not re.search(r"[A-Za-z]", t):
+        return t, "Please write at least one English sentence."
+    if len(t) > grammar_rules.MAX_TEXT:
+        return t, f"Your text is too long. Please use at most {grammar_rules.MAX_TEXT} characters."
+    return t, None
+
+
+def _load(raw: Optional[str]) -> dict:
+    try:
+        data = json.loads(raw or "{}")
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _category_names(key: str):
+    info = grammar_rules.CATEGORY_INFO.get(key)
+    return (info[0], info[1]) if info else (key, "")
+
+
+def check_and_save(db: Session, user: User, text: str) -> TextSubmission:
+    """Run the rule engine and the ML classifier, store the result, give XP, log mistakes."""
+    raw_issues = grammar_rules.check_text(text)
+    issues = sorted(
+        (dict(i) for i in raw_issues if 0 <= i["start"] < i["end"] <= len(text)),
+        key=lambda i: i["start"],
+    )
+    corrected = grammar_rules.apply_fixes(text, issues) if issues else text
+    counts = grammar_rules.count_by_category(issues)
+    label = grammar_rules.main_category(issues)
+
+    # ML second opinion: flag sentences the rules did not touch but the model finds suspicious
+    ml_rows, version = [], None
+    for item in grammar_model.predict_text(db, text):
+        version = item["version"]
+        pos = text.find(item["sentence"])
+        end = pos + len(item["sentence"])
+        covered = pos >= 0 and any(i["start"] < end and i["end"] > pos for i in issues)
+        flag = (item["label"] != "ok" and item["label"] in grammar_rules.CATEGORY_INFO
+                and item["confidence"] >= ML_MIN_CONFIDENCE and not covered)
+        if flag:
+            name, tamil = _category_names(item["label"])
+            ml_rows.append({
+                "sentence": item["sentence"], "label": item["label"], "name": name,
+                "tamil": tamil, "confidence": round(item["confidence"] * 100),
+            })
+
+    # XP: 10 for a clean text, 5 otherwise, only for the first checks of the day
+    day_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today = db.scalar(
+        select(func.count(TextSubmission.id)).where(
+            TextSubmission.user_id == user.id, TextSubmission.kind == KIND,
+            TextSubmission.created_at >= day_start,
+        )
+    ) or 0
+    xp = 0
+    if today < DAILY_XP_CHECKS:
+        xp = 10 if not issues else 5
+
+    result = {"issues": issues, "corrected": corrected, "counts": counts, "ml": ml_rows, "xp": xp}
+    sub = TextSubmission(
+        user_id=user.id, kind=KIND, text=text, label=label, score=None,
+        result=json.dumps(result, ensure_ascii=False), model_version=version,
+        is_synthetic=False, created_at=datetime.utcnow(),
+    )
+    db.add(sub)
+    if xp:
+        user.xp = (user.xp or 0) + xp
+    db.flush()
+
+    # Every found mistake becomes a training/tracking row (kept safe: a failure here must not lose the result)
+    level = str(getattr(user, "level", None) or "A1")[:2]
+    try:
+        with db.begin_nested():
+            for issue in issues[:MAX_INTERACTIONS]:
+                db.add(Interaction(
+                    user_id=user.id, session_ref=f"grammar-{sub.id}", kind=KIND,
+                    question_id=None, level=level, topic=issue.get("topic") or "spelling",
+                    chosen="", correct=False, time_taken=0.0, user_level=level,
+                    is_synthetic=False,
+                ))
+            db.flush()
+    except Exception as exc:
+        log(f"Grammar interactions not saved: {exc}")
+    db.commit()
+    return sub
+
+
+def _segments(text: str, issues: list) -> list:
+    """Split the text into plain parts and marked (wrong) parts for highlighting."""
+    out, cursor = [], 0
+    for n, issue in enumerate(issues, start=1):
+        if issue["start"] < cursor or issue["end"] > len(text):
+            continue
+        if issue["start"] > cursor:
+            out.append({"text": text[cursor:issue["start"]], "n": 0})
+        out.append({"text": text[issue["start"]:issue["end"]], "n": n})
+        cursor = issue["end"]
+    if cursor < len(text):
+        out.append({"text": text[cursor:], "n": 0})
+    return out
+
+
+def get_result(db: Session, user_id: int, sub_id: int) -> Optional[dict]:
+    sub = db.scalar(
+        select(TextSubmission).where(
+            TextSubmission.id == sub_id, TextSubmission.user_id == user_id,
+            TextSubmission.kind == KIND,
+        )
+    )
+    if sub is None:
+        return None
+    data = _load(sub.result)
+    issues = data.get("issues", [])
+    counts = data.get("counts", {})
+    cats = []
+    for key, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+        name, tamil = _category_names(key)
+        cats.append({"key": key, "name": name, "tamil": tamil, "count": n})
+    chart = ""
+    if cats:
+        chart = bar_chart_svg([c["name"] for c in cats], [c["count"] for c in cats], "Mistakes by type")
+    for issue in issues:
+        issue["cat_name"] = _category_names(issue.get("category", ""))[0]
+    return {
+        "sub": sub, "text": sub.text, "issues": issues, "corrected": data.get("corrected", sub.text),
+        "segments": _segments(sub.text, issues), "cats": cats, "chart": chart,
+        "ml": data.get("ml", []), "xp": data.get("xp", 0),
+        "when": sub.created_at.strftime("%d %b %Y, %H:%M") if sub.created_at else "",
+    }
+
+
+def home_data(db: Session, user_id: int) -> dict:
+    """Recent checks, totals and a chart of the learner's most common mistake types."""
+    total = db.scalar(
+        select(func.count(TextSubmission.id)).where(
+            TextSubmission.user_id == user_id, TextSubmission.kind == KIND)
+    ) or 0
+    rows = db.execute(
+        select(TextSubmission).where(
+            TextSubmission.user_id == user_id, TextSubmission.kind == KIND)
+        .order_by(TextSubmission.created_at.desc()).limit(30)
+    ).scalars().all()
+    recent, totals, mistakes = [], {}, 0
+    for sub in rows:
+        data = _load(sub.result)
+        n = len(data.get("issues", []))
+        mistakes += n
+        for key, c in data.get("counts", {}).items():
+            totals[key] = totals.get(key, 0) + c
+        if len(recent) < 8:
+            name, tamil = _category_names(sub.label) if sub.label != "ok" else ("No mistakes", "பிழை இல்லை")
+            preview = sub.text if len(sub.text) <= 70 else sub.text[:67] + "..."
+            recent.append({
+                "id": sub.id, "preview": preview, "issues": n, "label": sub.label,
+                "name": name, "tamil": tamil,
+                "when": sub.created_at.strftime("%d %b, %H:%M") if sub.created_at else "",
+            })
+    chart = ""
+    if totals:
+        ordered = sorted(totals.items(), key=lambda kv: -kv[1])
+        chart = bar_chart_svg(
+            [_category_names(k)[0] for k, _ in ordered], [v for _, v in ordered],
+            "Your common mistakes (last 30 checks)")
+    return {"recent": recent, "total": total, "mistakes": mistakes, "chart": chart}
+===== app\ml\grammar_rules.py ===== 
+"""Rule-based grammar engine for the Grammar Checker.
+
+It finds common mistakes of Tamil speakers in five groups:
+tense, article, subject_verb, preposition and spelling.
+Every issue says what is wrong, the fix, a simple English reason and a Tamil hint.
+The ML classifier (grammar_model.py) gives a second opinion on the whole sentence.
+"""
+import re
+
+CATEGORIES = ("tense", "article", "subject_verb", "preposition", "spelling")
+
+# category -> (English name, Tamil name)
+CATEGORY_INFO = {
+    "tense": ("Tenses and verb forms", "காலங்களும் வினை வடிவங்களும்"),
+    "article": ("Articles", "கட்டுரைச் சொற்கள்"),
+    "subject_verb": ("Subject-verb agreement", "எழுவாய்-பயனிலை இசைவு"),
+    "preposition": ("Prepositions", "முன்னிடைச் சொற்கள்"),
+    "spelling": ("Spelling and capital letters", "எழுத்துப்பிழையும் பெரிய எழுத்தும்"),
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+MAX_TEXT = 2000
+MAX_ISSUES = 40
+
+
+# ------------------------------------------------------------------ verb tables
+BASE_VERBS = (
+    "go do have work like live play want need eat study watch read write make take come get "
+    "say know think love help speak teach drink walk run sleep cook wake start finish enjoy "
+    "try use look give buy sit stand learn wait sing swim visit cry fly see meet tell leave "
+    "bring find feel keep begin forget break choose drive ride wear fall"
+).split()
+
+IRREGULAR_PAST = {
+    "go": "went", "do": "did", "have": "had", "eat": "ate", "make": "made", "take": "took",
+    "come": "came", "get": "got", "say": "said", "know": "knew", "think": "thought",
+    "give": "gave", "buy": "bought", "sit": "sat", "stand": "stood", "speak": "spoke",
+    "write": "wrote", "drink": "drank", "run": "ran", "sleep": "slept", "swim": "swam",
+    "teach": "taught", "sing": "sang", "fly": "flew", "wake": "woke", "see": "saw",
+    "meet": "met", "tell": "told", "leave": "left", "bring": "brought", "find": "found",
+    "feel": "felt", "keep": "kept", "begin": "began", "forget": "forgot", "break": "broke",
+    "choose": "chose", "drive": "drove", "ride": "rode", "wear": "wore", "fall": "fell",
+    "read": "read",
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
+PARTICIPLE_DIFF = {
+    "go": "gone", "do": "done", "eat": "eaten", "see": "seen", "take": "taken",
+    "write": "written", "speak": "spoken", "begin": "begun", "give": "given",
+    "know": "known", "fly": "flown", "break": "broken", "choose": "chosen",
+    "forget": "forgotten", "drive": "driven", "ride": "ridden", "wear": "worn",
+    "fall": "fallen", "swim": "swum", "sing": "sung", "wake": "woken",
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--rose-50);
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 16px;
-  line-height: 1.6;
-  overflow-wrap: break-word;
-  /* safety net: a wide element must never make the whole page scroll sideways */
-  overflow-x: hidden;
-  /* room for the fixed bottom navigation on phones and tablets */
-  padding-bottom: var(--bottom-nav-height);
+# verbs that are safe to check after have/has (they are not also common nouns)
+PERFECT_BASE = "go eat see take write speak begin give know choose forget do".split()
+
+
+def third_of(verb):
+    """he/she/it form: go -> goes, study -> studies, watch -> watches."""
+    if verb == "have":
+        return "has"
+    if verb == "go":
+        return "goes"
+    if verb == "do":
+        return "does"
+    if verb.endswith(("s", "sh", "ch", "x", "z")):
+        return verb + "es"
+    if verb.endswith("y") and verb[-2:-1] not in ("a", "e", "i", "o", "u"):
+        return verb[:-1] + "ies"
+    return verb + "s"
+
+
+def past_of(verb):
+    if verb in IRREGULAR_PAST:
+        return IRREGULAR_PAST[verb]
+    if verb.endswith("e"):
+        return verb + "d"
+    if verb.endswith("y") and verb[-2:-1] not in ("a", "e", "i", "o", "u"):
+        return verb[:-1] + "ied"
+    return verb + "ed"
+
+
+def ing_of(verb):
+    if verb in ("sit", "run", "swim", "begin", "get", "forget"):
+        return verb + verb[-1] + "ing"
+    if verb.endswith("ie"):
+        return verb[:-2] + "ying"
+    if verb.endswith("e") and not verb.endswith("ee"):
+        return verb[:-1] + "ing"
+    return verb + "ing"
+
+
+THIRD = {third_of(v): v for v in BASE_VERBS}
+PAST_FORMS = {past_of(v): v for v in BASE_VERBS if past_of(v) != v}
+ING_FORMS = {ing_of(v): v for v in BASE_VERBS}
+PAST_TO_PARTICIPLE = {IRREGULAR_PAST[v]: p for v, p in PARTICIPLE_DIFF.items()}
+PAST_TO_PARTICIPLE.update({"drank": "drunk", "ran": "run", "came": "come"})
+SV_BASE = [v for v in BASE_VERBS if v != "read"]
+BE_BASE = (
+    "go eat play read write work watch come study sleep walk speak learn wait sit stand "
+    "run make take sing live drink cook swim"
+).split()
+STATIVE = {
+    "knowing": "know", "understanding": "understand", "wanting": "want", "liking": "like",
+    "loving": "love", "needing": "need", "believing": "believe", "hating": "hate",
+}
+PROFESSIONS = (
+    "teacher doctor engineer student nurse driver farmer lawyer singer player writer manager "
+    "officer artist scientist pilot actor dancer"
+).split()
+PLURAL_SUBJECTS = "people children friends students parents boys girls teachers men women doctors books".split()
+PLURAL_VERB = {"is": "are", "was": "were", "has": "have", "does": "do", "goes": "go"}
+SINGULAR_FIX = {"are": "is", "have": "has", "were": "was", "do": "does"}
+
+# words that make "he go" / "I go" correct (let him go, did he go, to go ...)
+SKIP_BEFORE = {
+    "did", "didn't", "didnt", "does", "doesn't", "doesnt", "do", "don't", "dont", "to", "will",
+    "won't", "can", "could", "would", "should", "must", "may", "might", "shall", "let",
+    "let's", "make", "made", "makes", "help", "helps", "helped", "see", "saw", "hear", "heard",
+    "watch", "watched", "tell", "told",
 }
 
-img,
-svg,
-video {
-  max-width: 100%;
-}
+_MISSPELLED_TEXT = """
+freind=friend recieve=receive beleive=believe wich=which becuase=because becasue=because
+definately=definitely seperate=separate occured=occurred untill=until tomorow=tomorrow
+tommorow=tomorrow writting=writing comming=coming begining=beginning goverment=government
+enviroment=environment necesary=necessary neccessary=necessary adress=address
+accomodation=accommodation embarass=embarrass foriegn=foreign wierd=weird thier=their
+alot=a_lot sucess=success succesful=successful intresting=interesting diffrent=different
+libary=library calender=calendar grammer=grammar langauge=language languege=language
+knowlege=knowledge experiance=experience excellant=excellent finaly=finally realy=really
+peice=piece speach=speech truely=truly buisness=business buisy=busy beautifull=beautiful
+usefull=useful helpfull=helpful carefull=careful wensday=wednesday wendsday=wednesday
+febuary=february apparant=apparent cheif=chief exersice=exercise excercise=exercise
+completly=completely immediatly=immediately independant=independent medecine=medicine
+whith=with wiht=with teh=the adn=and recomend=recommend reccomend=recommend
+sincerly=sincerely scedule=schedule writen=written sentance=sentence sentense=sentence
+studing=studying mony=money famly=family familly=family hapy=happy enuf=enough
+dont=don't doesnt=doesn't didnt=didn't cant=can't isnt=isn't arent=aren't wasnt=wasn't
+werent=weren't couldnt=couldn't wouldnt=wouldn't shouldnt=shouldn't havent=haven't
+hasnt=hasn't im=I'm wont=won't
+"""
+MISSPELLED = {}
+for _pair in _MISSPELLED_TEXT.split():
+    _wrong, _right = _pair.split("=")
+    MISSPELLED[_wrong] = _right.replace("_", " ")
 
-.page {
-  flex: 1 0 auto;
-  width: 100%;
-}
 
-.container {
-  width: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
+# ------------------------------------------------------------------ helpers
+def _rx(pattern):
+    return re.compile(pattern, re.I)
 
-/* ---------- Typography ---------- */
-h1, h2, h3, h4 {
-  color: var(--rose-900);
-  line-height: 1.25;
-  margin: 0 0 12px;
-}
-h1 { font-size: 1.9rem; }
-h2 { font-size: 1.45rem; }
-h3 { font-size: 1.15rem; }
-p { margin: 0 0 12px; }
 
-a {
-  color: var(--rose-600);
-  text-decoration: none;
-}
-a:hover { color: var(--rose-700); text-decoration: underline; }
+def _alt(words):
+    return "|".join(sorted({re.escape(w) for w in words}, key=len, reverse=True))
 
-:focus-visible {
-  outline: 3px solid var(--rose-400);
-  outline-offset: 2px;
-}
 
-.muted { color: var(--text); opacity: 0.75; }
-.tamil { font-family: "Noto Sans Tamil", "Nirmala UI", "Latha", var(--font); line-height: 1.7; }
-.center { text-align: center; }
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-}
-.inline-form { display: inline; margin: 0; }
+def _case(original, fix):
+    """Keep a capital first letter when the original had one."""
+    if original[:1].isupper() and fix[:1].islower():
+        return fix[:1].upper() + fix[1:]
+    return fix
 
-/* fieldsets have a hidden min-width that pushes quiz pages off the screen on phones */
-fieldset { min-width: 0; }
 
-/* ---------- Top bar ---------- */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: var(--white);
-  border-bottom: 1px solid var(--rose-100);
-  box-shadow: var(--shadow);
-}
-.topbar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 60px;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--rose-900);
-  font-weight: 800;
-  font-size: 1.15rem;
-}
-.brand:hover { text-decoration: none; color: var(--rose-900); }
-.brand-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
-  color: var(--white);
-  font-weight: 800;
-}
-.topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.user-chip {
-  display: none;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--rose-100);
-  color: var(--rose-700);
-  font-weight: 700;
-  font-size: 0.9rem;
-}
+def _prev_word(s, pos):
+    m = re.search(r"([A-Za-z']+)\W*$", s[:pos])
+    return m.group(1).lower() if m else ""
 
-/* Desktop links (hidden on phones and tablets, where the bottom nav is used) */
-.nav-links { display: none; gap: 2px; }
-.nav-links a {
-  padding: 8px 10px;
-  border-radius: 999px;
-  color: var(--text);
-  font-weight: 600;
-  font-size: 0.93rem;
-  white-space: nowrap;
-}
-.nav-links a:hover { background: var(--rose-100); color: var(--rose-700); text-decoration: none; }
-.nav-links a.active { background: var(--rose-100); color: var(--rose-600); }
 
-/* ---------- Bottom navigation (phones and tablets) ---------- */
-.bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 30;
-  height: var(--bottom-nav-height);
-  display: flex;
-  background: var(--white);
-  border-top: 1px solid var(--rose-100);
-  box-shadow: var(--shadow);
-}
-.nav-item {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 0 2px;
-  color: var(--text);
-  font-size: 0.72rem;
-  font-weight: 600;
-  border-top: 3px solid transparent;
-}
-.nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-item:hover { color: var(--rose-700); text-decoration: none; }
-.nav-item.active { color: var(--rose-600); border-top-color: var(--rose-600); }
+def _issue(start, end, fix, category, topic, message, tamil):
+    return (start, end, fix, category, topic, message, tamil)
 
-/* ---------- Buttons ---------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  max-width: 100%;
-  padding: 12px 22px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.btn:hover { text-decoration: none; }
-.btn-primary { background: var(--rose-600); color: var(--white); }
-.btn-primary:hover { background: var(--rose-700); color: var(--white); }
-.btn-soft { background: var(--rose-100); color: var(--rose-700); }
-.btn-soft:hover { background: var(--rose-200); color: var(--rose-700); }
-.btn-outline { background: var(--white); color: var(--rose-600); border-color: var(--rose-600); }
-.btn-outline:hover { background: var(--rose-50); color: var(--rose-700); border-color: var(--rose-700); }
-.btn-block { display: flex; width: 100%; }
-.btn-sm { min-height: 40px; padding: 8px 16px; font-size: 0.9rem; border-radius: 10px; }
-.btn-disabled { opacity: 0.6; cursor: not-allowed; }
 
-/* ---------- Cards, sections, grids ---------- */
-.card {
-  background: var(--white);
-  border: 1px solid var(--rose-100);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 20px;
-  min-width: 0;
-}
-.section { padding: 28px 0 4px; }
-.grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
-.grid > * { min-width: 0; }
+def _vowel_sound(word):
+    """True if the word starts with a vowel SOUND (an hour, a university)."""
+    low = word.lower()
+    if low.startswith(("hour", "honest", "honour", "honor", "heir")):
+        return True
+    if low in ("one", "once") or low.startswith(
+        ("univers", "unifor", "union", "unit", "uniq", "use", "usua", "util", "euro")
+    ):
+        return False
+    return low[:1] in ("a", "e", "i", "o", "u")
 
-/* ---------- Page headers (rose gradient band, used by inner pages) ---------- */
-.band {
-  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
-  color: var(--white);
-}
 
-/* ---------- Badges and pills ---------- */
-.badge {
-  display: inline-block;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: var(--rose-100);
-  color: var(--rose-700);
-  font-size: 0.8rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.badge-ok { background: var(--rose-600); color: var(--white); }
-.badge-live { background: var(--rose-600); color: var(--white); }
-.badge-error { background: var(--rose-900); color: var(--white); }
-.level-pill {
-  display: inline-block;
-  padding: 2px 12px;
-  border-radius: 999px;
-  background: var(--white);
-  color: var(--rose-700);
-  font-weight: 800;
-}
+# ------------------------------------------------------------------ compiled patterns
+RX_PAST_MARK = _rx(
+    r"\byesterday\b|\blast\s+(?:night|week|weekend|month|year|summer|monday|tuesday|wednesday"
+    r"|thursday|friday|saturday|sunday)\b|\bago\b"
+)
+RX_SV_BASE = _rx(r"\b(he|she|it)\s+(" + _alt(SV_BASE) + r")\b")
+RX_PRON_THIRD = _rx(r"\b(I|you|we|they)\s+(" + _alt(THIRD) + r")\b")
+RX_PAST_VERB = _rx(
+    r"\b(I|he|she|we|they)\s+("
+    + _alt([v for v in BASE_VERBS if v != "read"] + [t for t in THIRD if t != "reads"])
+    + r")\b"
+)
+RX_PLURAL_SUBJ = _rx(r"\b(" + _alt(PLURAL_SUBJECTS) + r")\s+(is|was|has|does|goes)\b")
+RX_EVERYONE = _rx(r"\b(everyone|everybody|nobody|somebody|someone|anyone|each)\s+(are|have|were|do)\b")
+RX_THERE_IS = _rx(
+    r"\bthere\s+(is|was)\s+(?=(?:many|several|two|three|four|five|six|seven|eight|nine|ten|a few|few)\b)"
+)
+RX_HE_DONT = _rx(r"\b(he|she|it)\s+(don'?t|do\s+not)\b")
+RX_DO_HE = _rx(r"\b(do)\s+(he|she)\b")
+RX_I_DOESNT = _rx(r"\b(I|you|we|they)\s+(doesn'?t|does\s+not)\b")
+RX_AFTER_AUX = _rx(
+    r"\b(do|does|did|don'?t|doesn'?t|didn'?t)\s+(?:not\s+)?(?:(?:i|you|he|she|it|we|they)\s+)?([a-z]+)\b"
+)
+MODALS = "can|could|will|would|should|must|may|might|shall"
+RX_MODAL_FORM = _rx(r"\b(" + MODALS + r")\s+(" + _alt(list(THIRD) + list(PAST_FORMS)) + r")\b")
+RX_MODAL_TO = _rx(r"\b(" + MODALS + r")\s+to\s+(" + _alt(BASE_VERBS) + r")\b")
+RX_MODAL_ING = _rx(r"\b(" + MODALS + r")\s+(" + _alt(ING_FORMS) + r")\b")
+RX_PERF_PAST = _rx(
+    r"\b(have|has|had)\s+(?:(?:I|you|he|she|it|we|they|never|ever|already|just|not)\s+)?("
+    + _alt(PAST_TO_PARTICIPLE)
+    + r")\b"
+)
+RX_PERF_BASE = _rx(r"\b(have|has)\s+(?:(?:never|ever|already|just|not)\s+)?(" + _alt(PERFECT_BASE) + r")\b")
+RX_MISSING_BE = _rx(r"\b(I|he|she|we|they)\s+(" + _alt(ING_FORMS) + r")\b")
+RX_BE_BASE = _rx(r"\b(I|he|she|we|they|you)\s+(am|is|are)\s+(" + _alt(BE_BASE) + r")\b")
+RX_STATIVE = _rx(r"\b(I|you|we|they|he|she)\s+(?:am|is|are)\s+(" + _alt(STATIVE) + r")\b")
+RX_AM_AGREE = _rx(r"\b(I|you|we|they|he|she)\s+(?:am|is|are)\s+agree\b")
+RX_A_PLURAL = _rx(
+    r"\b(?:a|an)\s+(books|friends|students|apples|girls|boys|children|pens|cars|days|teachers"
+    r"|doctors|things|oranges|eggs|mangoes)\b"
+)
+RX_ARTICLE = _rx(r"\b(a|an)\s+([A-Za-z][A-Za-z'-]*)")
+RX_PROF = _rx(r"\b(am|is)\s+(" + _alt(PROFESSIONS) + r")\b")
+RX_THE_PLACE = _rx(
+    r"\bthe\s+(India|Chennai|Madurai|Coimbatore|Tamil Nadu|Sri Lanka|Singapore|Malaysia|Delhi|Mumbai"
+    r"|Bangalore|Trichy|Salem)\b"
+)
+RX_PLAY_THE = _rx(
+    r"\b(play|plays|played|playing)\s+the\s+(cricket|football|tennis|hockey|chess|badminton"
+    r"|volleyball|basketball|kabaddi)\b"
+)
 
-/* ---------- Progress bar ---------- */
-.progress {
-  width: 100%;
-  height: 12px;
-  background: var(--rose-100);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.progress-bar {
-  height: 100%;
-  background: linear-gradient(90deg, var(--rose-400), var(--rose-600));
-  border-radius: 999px;
-}
+BE_RULES = [
+    (_rx(r"\b(I)\s+(is|are)\b"), "am"),
+    (_rx(r"\b(he|she|it)\s+(am|are)\b"), "is"),
+    (_rx(r"\b(we|you|they)\s+(is|am)\b"), "are"),
+]
+WAS_RULES = [
+    (_rx(r"\b(I|he|she|it)\s+were\b"), "was", True),
+    (_rx(r"\b(we|you|they)\s+was\b"), "were", False),
+]
 
-/* ---------- Alerts and flash messages ---------- */
-.flash-area { padding-top: 14px; }
-.alert {
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--rose-100);
-  border-left: 5px solid var(--rose-500);
-  color: var(--rose-900);
-}
-.flash-area .alert { margin-bottom: 8px; }
-.alert-success { background: var(--rose-100); border-left-color: var(--rose-600); }
-.alert-info { background: var(--rose-50); border: 1px solid var(--rose-200); border-left: 5px solid var(--rose-400); }
-.alert-error { background: var(--rose-50); border: 1px solid var(--rose-300); border-left: 5px solid var(--rose-700); }
+# Tamil hints
+TA_SV_THIRD = "He / She / It உடன் வினையின் இறுதியில் -s அல்லது -es சேர்க்க வேண்டும்."
+TA_SV_BASE = "I / you / we / they உடன் வினையில் -s சேர்க்கக் கூடாது; மூல வினையைப் பயன்படுத்துங்கள்."
+TA_BE = "I உடன் am, He/She/It உடன் is, We/You/They உடன் are."
+TA_WAS = "I/He/She/It உடன் was; We/You/They உடன் were."
+TA_PLURAL = "பன்மை எழுவாய்க்குப் பன்மை வினை (are, were, have) வரும்."
+TA_EVERYONE = "everyone, nobody போன்றவை ஒருமை; is, has, was, does பயன்படுத்துங்கள்."
+TA_THERE = "எண்ணிக்கை பன்மை என்றால் There are என்று எழுதுங்கள்."
+TA_DOESNT = "He/She/It உடன் doesn't; I/you/we/they உடன் don't."
+TA_AUX = "do, does, did-க்குப் பின் மூல வினை மட்டும் வரும் (does he go?)."
+TA_PAST = "yesterday, last week, ago போன்ற சொற்கள் இருந்தால் வினையை இறந்தகாலத்தில் எழுதுங்கள்."
+TA_MODAL = "can, will, should போன்றவற்றுக்குப் பின் மூல வினை மட்டும் வரும்."
+TA_MODAL_TO = "can / will / should-க்குப் பின் \"to\" வராது."
+TA_PERFECT = "have / has-க்குப் பின் வினையின் மூன்றாம் வடிவம் வர வேண்டும் (have gone)."
+TA_CONT = "இப்போது நடப்பதைச் சொல்ல am/is/are + வினை+ing வேண்டும்."
+TA_STATIVE = "know, like, want போன்ற வினைகள் -ing வடிவில் வருவதில்லை; எளிய நிகழ்காலம் பயன்படுத்துங்கள்."
+TA_AGREE = "\"agree\" ஒரு வினை; I agree என்று எழுதுங்கள், am சேர்க்க வேண்டாம்."
+TA_AN = "உயிரெழுத்து ஒலிக்கு முன் an; மற்றவற்றுக்கு a."
+TA_PROF = "தொழிலைச் சொல்லும்போது a/an வேண்டும்: I am a teacher."
+TA_THE_PLACE = "நாடு, ஊர் பெயர்களுக்கு முன் the வராது."
+TA_PLAY_THE = "விளையாட்டுப் பெயர்களுக்கு முன் the வராது: play cricket."
+TA_A_PLURAL = "a / an ஒருமைப் பெயருக்கு மட்டுமே; பன்மைக்கு வராது."
 
-/* ---------- Forms ---------- */
-.field { margin-bottom: 16px; }
-.field label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--rose-900); }
-input[type="text"], input[type="email"], input[type="password"], input[type="number"],
-select, textarea {
-  width: 100%;
-  max-width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 2px solid var(--rose-200);
-  border-radius: var(--radius-sm);
-  background: var(--white);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 1rem; /* 16px stops iPhones from zooming into the field */
-}
-textarea { min-height: 140px; resize: vertical; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--rose-500); box-shadow: 0 0 0 3px var(--rose-100); }
-input.has-error { border-color: var(--rose-700); }
-.field-hint { margin: 6px 0 0; font-size: 0.88rem; color: var(--text); opacity: 0.75; }
-.field-error { margin: 6px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--rose-700); }
+# (pattern, replacement text or function, English message, Tamil hint)
+_DAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+_MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
 
-/* Auth cards are shared by the login and register pages */
-.auth-wrap { padding: 28px 0 8px; }
-.auth-card { max-width: 460px; margin: 0 auto; padding: 24px 20px; }
-.auth-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 18px; }
 
-/* ---------- Stat tiles (dashboard and admin) ---------- */
-.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.stat-grid > * { min-width: 0; }
-.stat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 10px; }
-.stat-num { font-size: 2rem; font-weight: 800; color: var(--rose-600); line-height: 1.1; }
-.stat-label { font-size: 0.9rem; font-weight: 600; color: var(--rose-900); }
+def _arrive_fix(m):
+    nxt = m.group(2)
+    return "%s %s %s" % (m.group(1), "in" if nxt[:1].isupper() else "at", nxt)
 
-/* ---------- Charts (inline SVG made in Python, rose shades only) ---------- */
-.chart { display: block; width: 100%; height: auto; max-width: 560px; margin: 8px auto 0; }
-.chart-bar { fill: var(--rose-400); }
-.chart-bar-top { fill: var(--rose-600); }
-.chart-axis { stroke: var(--rose-200); stroke-width: 2; }
-.chart-label { fill: var(--text); font-size: 11px; }
-.chart-value { fill: var(--rose-900); font-size: 12px; font-weight: 700; }
 
-/* ---------- Tables (wrap every wide table in .table-wrap so it scrolls inside the card) ---------- */
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
-.table { width: 100%; border-collapse: collapse; }
-.table th { background: var(--rose-100); color: var(--rose-900); text-align: left; }
-.table th, .table td { padding: 10px 12px; border-bottom: 1px solid var(--rose-100); }
-.table tr:hover td { background: var(--rose-50); }
+PREP_RULES = [
+    (r"\b(?:in|at)\s+((?:" + _DAYS + r")s?)\b", "on \\1",
+     'Use "on" with days: on Monday.', "நாட்களுக்கு முன் on வரும்: on Monday."),
+    (r"\b(?:on|at)\s+(?:the\s+)?(morning|afternoon|evening)\b(?!\s+of)", "in the \\1",
+     'Use "in the" with morning, afternoon and evening.', "காலை, மதியம், மாலைக்கு in the வரும்."),
+    (r"\b(?:in|on)\s+night\b", "at night",
+     'We say "at night".', "இரவில் என்பதற்கு at night என்று சொல்லுங்கள்."),
+    (r"\bat\s+the\s+night\b", "at night",
+     'We say "at night", without "the".', "at night என்று சொல்லுங்கள்; the வேண்டாம்."),
+    (r"\b(?:on|in)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm|o'clock))", "at \\1",
+     'Use "at" with clock times: at 5 pm.', "மணி நேரத்துக்கு முன் at வரும்: at 5 pm."),
+    (r"\b(?:at|on)\s+((?:19|20)\d\d)\b", "in \\1",
+     'Use "in" with years: in 2020.', "ஆண்டுகளுக்கு முன் in வரும்: in 2020."),
+    (r"\b(?:on|at)\s+(" + _MONTHS + r")\b(?!\s*\d)", "in \\1",
+     'Use "in" with months: in March.', "மாதங்களுக்கு முன் in வரும்: in March."),
+    (r"\b(reach(?:ed|es|ing)?)\s+to\b", "\\1",
+     'Do not use "to" after "reach": reach Chennai.', "reach-க்குப் பின் to வராது: reach Chennai."),
+    (r"\b(discuss(?:ed|es|ing)?)\s+about\b", "\\1",
+     'Do not use "about" after "discuss".', "discuss-க்குப் பின் about வராது."),
+    (r"\b(is|are|was|were|am)\s+married\s+with\b", "\\1 married to",
+     'We say "married to" someone.', "married to என்று சொல்லுங்கள்."),
+    (r"\b(listen(?:s|ed|ing)?)\s+(music|songs?|radio|news|him|her|me|them|us)\b", "\\1 to \\2",
+     'We say "listen to".', "listen-க்குப் பின் to வேண்டும்."),
+    (r"\b(depend(?:s|ed|ing)?)\s+(?:of|from)\b", "\\1 on",
+     'We say "depend on".', "depend on என்று சொல்லுங்கள்."),
+    (r"\b(good|bad|better|best|poor|excellent)\s+in\s+"
+     r"(english|maths?|science|cooking|singing|speaking|writing|sports?|drawing|dancing|tamil|reading)\b",
+     "\\1 at \\2", 'We say "good at" a subject or skill.', "திறமைக்கு good at என்று சொல்லுங்கள்."),
+    (r"\b(afraid|scared)\s+from\b", "\\1 of",
+     'We say "afraid of".', "afraid of என்று சொல்லுங்கள்."),
+    (r"\binterested\s+(?:on|at|about)\b", "interested in",
+     'We say "interested in".', "interested in என்று சொல்லுங்கள்."),
+    (r"\b(angry|upset)\s+on\b", "\\1 with",
+     'We say "angry with" a person.', "angry with என்று சொல்லுங்கள்."),
+    (r"\b(arrive[sd]?|arriving)\s+to\s+(\w+)", _arrive_fix,
+     'Use "at" or "in" after arrive, not "to".', "arrive-க்குப் பின் at அல்லது in வரும்."),
+    (r"\b(go|goes|went|going|gone)\s+to\s+(home|abroad|there|here)\b", "\\1 \\2",
+     'Do not use "to" before home, abroad, there or here.', "home, abroad, there, here-க்கு முன் to வராது."),
+    (r"\b(explain(?:s|ed|ing)?)\s+(me|him|her|us|them)\b", "\\1 to \\2",
+     'We say "explain to someone".', "explain to me என்று சொல்லுங்கள்."),
+    (r"\bsince\s+(\d+\s+(?:years?|months?|days?|weeks?|hours?))\b", "for \\1",
+     'Use "for" with a length of time: for 5 years.', "கால அளவுக்கு for; தொடக்கப் புள்ளிக்கு since."),
+    (r"\bfor\s+((?:19|20)\d\d)\b", "since \\1",
+     'Use "since" with a starting year: since 2019.', "ஆண்டு தொடக்கத்துக்கு since வரும்."),
+    (r"\bby\s+walk(?:ing)?\b", "on foot",
+     'We say "on foot".', "on foot என்று சொல்லுங்கள்."),
+]
+PREP_COMPILED = [(re.compile(p, re.I), r, m, t) for p, r, m, t in PREP_RULES]
 
-/* ---------- Footer ---------- */
-.footer {
-  flex-shrink: 0;
-  margin-top: 40px;
-  padding: 20px 0;
-  background: var(--white);
-  border-top: 1px solid var(--rose-100);
-  color: var(--text);
-  font-size: 0.9rem;
-  text-align: center;
-}
-.footer p { margin: 0; }
 
-/* ---------- Very small phones (320px) ---------- */
-@media (max-width: 359px) {
-  .container { padding: 0 12px; }
-  h1 { font-size: 1.6rem; }
-  h2 { font-size: 1.3rem; }
-  .card { padding: 16px; }
-  .btn { padding: 10px 16px; }
-  .stat-num { font-size: 1.7rem; }
-  .nav-item { font-size: 0.66rem; }
-  .brand-name { font-size: 1.05rem; }
-}
+# ------------------------------------------------------------------ rules (one sentence)
+def _r_spelling(s):
+    out = []
+    for m in re.finditer(r"(?<![\w'])i(?![\w'])(?!\.\w)", s):
+        out.append(_issue(m.start(), m.end(), "I", "spelling", "spelling",
+                          'Write the word "I" with a capital letter.',
+                          "'I' என்பதை எப்போதும் பெரிய எழுத்தில் (I) எழுத வேண்டும்."))
+    for m in re.finditer(r"[A-Za-z']+", s):
+        word = m.group(0)
+        fix = MISSPELLED.get(word.lower())
+        if fix and not (len(word) > 1 and word.isupper()):
+            out.append(_issue(m.start(), m.end(), _case(word, fix), "spelling", "spelling",
+                              '"%s" is not spelled correctly. Write "%s".' % (word, fix),
+                              'எழுத்துப்பிழை: சரியான சொல் "%s".' % fix))
+    first = re.search(r"[A-Za-z]", s)
+    if first and first.group(0).islower():
+        out.append(_issue(first.start(), first.end(), first.group(0).upper(), "spelling", "spelling",
+                          "A sentence starts with a capital letter.",
+                          "வாக்கியம் பெரிய எழுத்தில் தொடங்க வேண்டும்."))
+    return out
 
-/* ---------- Tablet ---------- */
-@media (min-width: 640px) {
-  .grid { grid-template-columns: repeat(2, 1fr); }
-  .stat-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-  h1 { font-size: 2.3rem; }
-}
 
-/* ---------- Desktop: top navigation replaces the bottom navigation ---------- */
-@media (min-width: 1024px) {
-  body { padding-bottom: 0; }
-  .bottom-nav { display: none; }
-  .topbar .container { max-width: 1240px; }
-  .nav-links { display: flex; flex-wrap: wrap; justify-content: center; }
-  .grid { grid-template-columns: repeat(3, 1fr); }
-}
+def _r_subject_verb(s):
+    out = []
+    past = bool(RX_PAST_MARK.search(s))
+    if not past:
+        for m in RX_SV_BASE.finditer(s):
+            if _prev_word(s, m.start()) in SKIP_BEFORE:
+                continue
+            fix = third_of(m.group(2).lower())
+            out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "subject_verb",
+                              "subject_verb", 'With "%s" the verb needs -s or -es: "%s %s".'
+                              % (m.group(1), m.group(1), fix), TA_SV_THIRD))
+        for m in RX_PRON_THIRD.finditer(s):
+            base = THIRD[m.group(2).lower()]
+            out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), base), "subject_verb",
+                              "subject_verb", 'With "%s" use the base verb: "%s %s".'
+                              % (m.group(1), m.group(1), base), TA_SV_BASE))
+    for rx, word in BE_RULES:
+        for m in rx.finditer(s):
+            out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), word), "subject_verb",
+                              "subject_verb", 'Use "%s" with "%s": %s %s.'
+                              % (word, m.group(1), m.group(1), word), TA_BE))
+    for rx, word, check_if in WAS_RULES:
+        for m in rx.finditer(s):
+            if check_if and _prev_word(s, m.start()) in ("if", "wish", "though", "as"):
+                continue  # "If I were you" is correct
+            out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), word), "subject_verb",
+                              "subject_verb", 'Use "%s" with "%s": %s %s.'
+                              % (word, m.group(1), m.group(1), word), TA_WAS))
+    for m in RX_PLURAL_SUBJ.finditer(s):
+        fix = PLURAL_VERB[m.group(2).lower()]
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "subject_verb",
+                          "subject_verb", '"%s" is plural, so use "%s".' % (m.group(1), fix), TA_PLURAL))
+    for m in RX_EVERYONE.finditer(s):
+        fix = SINGULAR_FIX[m.group(2).lower()]
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "subject_verb",
+                          "subject_verb", '"%s" is singular, so use "%s".' % (m.group(1), fix), TA_EVERYONE))
+    for m in RX_THERE_IS.finditer(s):
+        fix = "are" if m.group(1).lower() == "is" else "were"
+        out.append(_issue(m.start(1), m.end(1), fix, "subject_verb", "subject_verb",
+                          'Use "%s" with a plural noun: There %s many...' % (fix, fix), TA_THERE))
+    for m in RX_HE_DONT.finditer(s):
+        fix = "does not" if " " in m.group(2) else "doesn't"
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "subject_verb",
+                          "subject_verb", 'With "%s" use "%s".' % (m.group(1), fix), TA_DOESNT))
+    for m in RX_DO_HE.finditer(s):
+        out.append(_issue(m.start(), m.end(), "%s %s" % (_case(m.group(1), "does"), m.group(2)),
+                          "subject_verb", "subject_verb",
+                          'In questions with "%s" use "does".' % m.group(2), TA_DOESNT))
+    for m in RX_I_DOESNT.finditer(s):
+        fix = "do not" if " " in m.group(2) else "don't"
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "subject_verb",
+                          "subject_verb", 'With "%s" use "%s".' % (m.group(1), fix), TA_DOESNT))
+    for m in RX_AFTER_AUX.finditer(s):
+        word = m.group(2).lower()
+        if word in THIRD:
+            base, category = THIRD[word], "subject_verb"
+        elif word in PAST_FORMS:
+            base, category = PAST_FORMS[word], "tense"
+        else:
+            continue
+        out.append(_issue(m.start(2), m.end(2), base, category,
+                          "subject_verb" if category == "subject_verb" else "past_simple",
+                          'After "%s" use the base verb: "%s".' % (m.group(1).lower(), base), TA_AUX))
+    return out
 
-@media (min-width: 1200px) {
-  .user-chip { display: inline-block; }
-  .nav-links a { padding: 8px 14px; }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-}
-===== app\static\css\home.css ===== 
-/* Home page only. Colours come from the variables defined in base.css. */
+def _r_tense(s):
+    out = []
+    if RX_PAST_MARK.search(s):
+        for m in RX_PAST_VERB.finditer(s):
+            if _prev_word(s, m.start()) in SKIP_BEFORE:
+                continue
+            word = m.group(2).lower()
+            base = THIRD.get(word, word)
+            past = past_of(base)
+            if past == base:
+                continue
+            out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), past), "tense", "past_simple",
+                              "This sentence is about the past, so use the past form: \"%s %s\"."
+                              % (m.group(1), past), TA_PAST))
+    for m in RX_MODAL_FORM.finditer(s):
+        word = m.group(2).lower()
+        base = THIRD.get(word) or PAST_FORMS.get(word)
+        out.append(_issue(m.start(2), m.end(2), base, "tense", "modals",
+                          'After "%s" use the base verb: "%s %s".' % (m.group(1).lower(), m.group(1).lower(), base),
+                          TA_MODAL))
+    for m in RX_MODAL_TO.finditer(s):
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), m.group(2)), "tense", "modals",
+                          'Do not use "to" after "%s".' % m.group(1).lower(), TA_MODAL_TO))
+    for m in RX_MODAL_ING.finditer(s):
+        base = ING_FORMS[m.group(2).lower()]
+        out.append(_issue(m.start(2), m.end(2), base, "tense", "modals",
+                          'After "%s" use the base verb: "%s %s".' % (m.group(1).lower(), m.group(1).lower(), base),
+                          TA_MODAL))
+    for m in RX_PERF_PAST.finditer(s):
+        fix = PAST_TO_PARTICIPLE[m.group(2).lower()]
+        out.append(_issue(m.start(2), m.end(2), fix, "tense", "present_perfect",
+                          'After "%s" use the third form of the verb: "%s".' % (m.group(1).lower(), fix),
+                          TA_PERFECT))
+    for m in RX_PERF_BASE.finditer(s):
+        base = m.group(2).lower()
+        fix = PARTICIPLE_DIFF.get(base) or past_of(base)
+        out.append(_issue(m.start(2), m.end(2), fix, "tense", "present_perfect",
+                          'After "%s" use the third form of the verb: "%s".' % (m.group(1).lower(), fix),
+                          TA_PERFECT))
+    for m in RX_MISSING_BE.finditer(s):
+        if _prev_word(s, m.start()) in ("saw", "see", "watch", "watched", "heard", "hear", "let", "make", "made", "help"):
+            continue
+        subject = m.group(1)
+        be = "am" if subject.lower() == "i" else ("is" if subject.lower() in ("he", "she") else "are")
+        out.append(_issue(m.start(), m.end(), "%s %s %s" % (subject, be, m.group(2)), "tense",
+                          "present_continuous",
+                          'An -ing verb needs am, is or are: "%s %s %s".' % (subject, be, m.group(2)), TA_CONT))
+    for m in RX_BE_BASE.finditer(s):
+        ing = ing_of(m.group(3).lower())
+        out.append(_issue(m.start(), m.end(), "%s %s %s" % (m.group(1), m.group(2), ing), "tense",
+                          "present_continuous",
+                          'After "%s" use the -ing form: "%s".' % (m.group(2).lower(), ing), TA_CONT))
+    for m in RX_STATIVE.finditer(s):
+        base = STATIVE[m.group(2).lower()]
+        fix = third_of(base) if m.group(1).lower() in ("he", "she") else base
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "tense", "present_simple",
+                          '"%s" is not used in the -ing form. Say "%s %s".' % (base, m.group(1), fix), TA_STATIVE))
+    for m in RX_AM_AGREE.finditer(s):
+        fix = "agrees" if m.group(1).lower() in ("he", "she") else "agree"
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), fix), "tense", "present_simple",
+                          '"agree" is already a verb. Say "%s %s".' % (m.group(1), fix), TA_AGREE))
+    return out
 
-/* ---------- Hero ---------- */
-.hero {
-  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
-  color: var(--white);
-  padding: 36px 0 44px;
-  border-radius: 0 0 24px 24px;
-}
-.hero-inner { text-align: center; }
-.hero-tag {
-  display: inline-block;
-  margin-bottom: 14px;
-  padding: 4px 14px;
-  border: 1px solid var(--rose-200);
-  border-radius: 999px;
-  background: var(--rose-600);
-  color: var(--rose-50);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.hero h1 { color: var(--white); font-size: 2.4rem; margin-bottom: 8px; }
-.hero-ta { font-size: 1.15rem; color: var(--rose-100); margin-bottom: 12px; }
-.hero-text { max-width: 560px; margin: 0 auto 22px; color: var(--rose-50); }
-.hero-actions { display: flex; flex-direction: column; gap: 12px; max-width: 360px; margin: 0 auto; }
 
-.btn-light { background: var(--white); color: var(--rose-700); }
-.btn-light:hover { background: var(--rose-100); color: var(--rose-700); }
-.btn-ghost { background: transparent; color: var(--white); border-color: var(--white); }
-.btn-ghost:hover { background: var(--rose-700); color: var(--white); }
+def _r_articles(s):
+    out = []
+    for m in RX_A_PLURAL.finditer(s):
+        out.append(_issue(m.start(), m.end(), m.group(1), "article", "articles",
+                          'Do not use "a" or "an" before a plural noun: "%s".' % m.group(1), TA_A_PLURAL))
+    first_alpha = re.search(r"[A-Za-z]", s)
+    for m in RX_ARTICLE.finditer(s):
+        word = m.group(2)
+        art = m.group(1)
+        if len(word) > 1 and word.isupper():
+            continue  # acronyms such as "a UN meeting" are too tricky
+        if art == "A" and first_alpha and m.start() > first_alpha.start():
+            continue  # a capital A in the middle is a letter (Plan A)
+        want = "an" if _vowel_sound(word) else "a"
+        if art.lower() == want:
+            continue
+        reason = "a vowel sound" if want == "an" else "a consonant sound"
+        out.append(_issue(m.start(1), m.end(1), _case(art, want), "article", "articles",
+                          'Use "%s" before "%s", because it starts with %s.' % (want, word, reason), TA_AN))
+    for m in RX_PROF.finditer(s):
+        noun = m.group(2)
+        art = "an" if noun[:1].lower() in ("a", "e", "i", "o", "u") else "a"
+        out.append(_issue(m.start(2), m.end(2), "%s %s" % (art, noun), "article", "articles",
+                          'Say "%s %s". A job needs a or an.' % (art, noun), TA_PROF))
+    for m in RX_THE_PLACE.finditer(s):
+        out.append(_issue(m.start(), m.end(), m.group(1), "article", "articles",
+                          'Do not use "the" before "%s".' % m.group(1), TA_THE_PLACE))
+    for m in RX_PLAY_THE.finditer(s):
+        out.append(_issue(m.start(), m.end(), "%s %s" % (m.group(1), m.group(2)), "article", "articles",
+                          'We say "%s %s", without "the".' % (m.group(1), m.group(2)), TA_PLAY_THE))
+    return out
 
-/* ---------- How it works ---------- */
-.steps { display: grid; gap: 16px; grid-template-columns: 1fr; }
-.step { position: relative; padding-top: 28px; }
-.step-no {
-  position: absolute;
-  top: -16px;
-  left: 20px;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--rose-600);
-  color: var(--white);
-  font-weight: 800;
-  box-shadow: var(--shadow);
-}
-.step-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
-.step p:last-child { margin-bottom: 0; }
 
-/* ---------- Feature cards ---------- */
-.feature { display: flex; flex-direction: column; }
-.feature h3 { margin-bottom: 4px; }
-.feature-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
-.feature p { margin-bottom: 10px; }
-.feature-link { margin-top: auto; font-weight: 700; }
+def _r_prepositions(s):
+    out = []
+    for rx, repl, message, tamil in PREP_COMPILED:
+        for m in rx.finditer(s):
+            fix = repl(m) if callable(repl) else m.expand(repl)
+            fix = _case(m.group(0), fix)
+            if fix == m.group(0):
+                continue
+            out.append(_issue(m.start(), m.end(), fix, "preposition", "prepositions", message, tamil))
+    return out
 
-/* ---------- Call to action ---------- */
-.cta { text-align: center; border-top: 6px solid var(--rose-600); }
-.cta-ta { color: var(--rose-600); font-weight: 600; }
 
-@media (min-width: 640px) {
-  .hero { padding: 56px 0 64px; }
-  .hero h1 { font-size: 3.2rem; }
-  .hero-actions { flex-direction: row; justify-content: center; max-width: none; }
-  .hero-actions .btn { min-width: 190px; }
-  .steps { grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .step { padding-top: 32px; }
-}
-===== app\static\css\login.css ===== 
-/* Login page only. Colours come from base.css variables. */
-.auth-card h1 { margin-bottom: 4px; }
-.auth-form { margin-top: 6px; }
-.login-switch {
-  margin: 18px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--rose-100);
-  text-align: center;
-}
-.login-switch a { font-weight: 700; }
-===== app\static\css\register.css ===== 
-/* Register page only. Colours come from base.css variables. */
-.auth-card h1 { margin-bottom: 4px; }
-.rules {
-  margin: 0 0 18px;
-  padding: 12px 16px 12px 34px;
-  border-radius: var(--radius-sm);
-  background: var(--rose-50);
-  border: 1px solid var(--rose-100);
-  color: var(--rose-900);
-  font-size: 0.92rem;
-}
-.rules li { margin: 2px 0; }
-.register-switch {
-  margin: 18px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--rose-100);
-  text-align: center;
-}
-.register-switch a { font-weight: 700; }
-===== app\static\css\dashboard.css ===== 
-/* Learner dashboard only. Colours come from base.css variables. */
+RULES = (_r_spelling, _r_subject_verb, _r_tense, _r_articles, _r_prepositions)
 
-.dash-hero {
-  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
-  color: var(--white);
-  padding: 28px 0 32px;
-  border-radius: 0 0 24px 24px;
-}
-.dash-hello { margin: 0; color: var(--rose-100); font-size: 1.1rem; }
-.dash-hero h1 { color: var(--white); margin-bottom: 8px; word-break: break-word; }
-.dash-level { margin: 0; color: var(--rose-50); }
 
-.next-step { border-left: 6px solid var(--rose-600); }
-.next-ta { color: var(--rose-600); font-weight: 600; }
-.next-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.next-actions .btn { min-height: 48px; }
-.badge-wrap { white-space: normal; }
+def _check_sentence(sentence):
+    """Run every rule on one sentence and drop issues that overlap an earlier one."""
+    candidates = []
+    for rule in RULES:
+        try:
+            candidates += rule(sentence)
+        except Exception:  # noqa: BLE001 - one broken rule must never break the checker
+            continue
+    candidates.sort(key=lambda c: c[0])  # stable: earlier rules win when starts are equal
+    accepted = []
+    last_end = -1
+    for start, end, fix, category, topic, message, tamil in candidates:
+        if start < last_end:
+            continue
+        last_end = end
+        accepted.append(
+            {
+                "start": start,
+                "end": end,
+                "wrong": sentence[start:end],
+                "fix": fix,
+                "category": category,
+                "topic": topic,
+                "message": message,
+                "tamil": tamil,
+            }
+        )
+    return accepted
 
-/* module cards: the Open button always sits at the bottom */
-.module { display: flex; flex-direction: column; }
-.module-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.module-top h3 { margin-bottom: 4px; }
-.module-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 8px; }
-.module p { margin-bottom: 10px; }
-.module-link { margin-top: auto; align-self: flex-start; min-height: 44px; }
 
-/* phones: action buttons fill the width so they are easy to tap */
-@media (max-width: 479px) {
-  .next-actions .btn { flex: 1 1 100%; }
-  .module-link { align-self: stretch; }
-}
+# ------------------------------------------------------------------ public functions
+def check_text(text):
+    """Return a list of issue dicts for the whole text (positions are relative to the text)."""
+    text = (text or "")[:MAX_TEXT]
+    issues = []
+    for m in re.finditer(r"[^.!?\n]+", text):
+        sentence = m.group(0)
+        if not re.search(r"[A-Za-z]", sentence):
+            continue
+        offset = m.start()
+        for item in _check_sentence(sentence):
+            item["start"] += offset
+            item["end"] += offset
+            issues.append(item)
+        if len(issues) >= MAX_ISSUES:
+            break
+    return issues[:MAX_ISSUES]
 
-@media (min-width: 640px) {
-  .dash-hero { padding: 40px 0 44px; }
-}
-===== app\static\css\account.css ===== 
-/* Account page only. Colours come from base.css variables. */
-.account-head {
-  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
-  padding: 24px 0 26px;
-  border-radius: 0 0 24px 24px;
-}
-.account-head h1 { color: var(--white); margin-bottom: 2px; }
-.account-ta { margin: 0; color: var(--rose-100); }
 
-.account-grid { display: grid; gap: 16px; grid-template-columns: 1fr; padding-top: 24px; }
+def apply_fixes(text, issues):
+    """Return the text with every suggested fix applied."""
+    text = (text or "")[:MAX_TEXT]
+    for item in sorted(issues, key=lambda i: i["start"], reverse=True):
+        text = text[: item["start"]] + item["fix"] + text[item["end"]:]
+    return text
 
-.info-list { list-style: none; margin: 0 0 18px; padding: 0; }
-.info-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rose-100);
-}
-.info-list span { color: var(--rose-900); font-weight: 600; }
-.info-list strong { text-align: right; word-break: break-all; }
 
-@media (min-width: 860px) {
-  .account-grid { grid-template-columns: 1fr 1fr; align-items: start; }
-  .logout-card { grid-column: 1 / -1; }
-}
-===== app\static\css\error.css ===== 
-/* Error pages (403, 404, 500 ...). Colours come from base.css variables. */
-.error-wrap { padding: 32px 0 8px; }
-.error-card { max-width: 560px; margin: 0 auto; text-align: center; padding: 28px 20px; }
-.error-code {
-  display: inline-block;
-  min-width: 120px;
-  margin-bottom: 16px;
-  padding: 10px 24px;
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
-  color: var(--white);
-  font-size: 2.6rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.error-card h1 { font-size: 1.6rem; }
-.error-text { font-size: 1.05rem; }
-.error-ta { color: var(--rose-600); font-weight: 600; margin-bottom: 20px; }
-.error-actions { display: flex; flex-direction: column; gap: 12px; }
-@media (min-width: 640px) {
-  .error-code { min-width: 140px; font-size: 3rem; }
-  .error-card h1 { font-size: 1.9rem; }
-  .error-actions { flex-direction: row; justify-content: center; }
-  .error-actions .btn { min-width: 170px; }
-}
-===== app\templates\home.html ===== 
+def count_by_category(issues):
+    counts = {}
+    for item in issues:
+        counts[item["category"]] = counts.get(item["category"], 0) + 1
+    return counts
+
+
+def main_category(issues):
+    """The most frequent error category, or "ok" when nothing was found."""
+    counts = count_by_category(issues)
+    if not counts:
+        return "ok"
+    return sorted(counts.items(), key=lambda kv: (-kv[1], CATEGORIES.index(kv[0])))[0][0]
+===== app\routers\grammar.py ===== 
+"""Grammar Checker pages: /grammar, /grammar/check, /grammar/result/{id}."""
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import Session
+
+from app import grammar_service
+from app.auth import require_user
+from app.database import get_db
+from app.ml import grammar_rules
+from app.models.user import User
+from app.security import verify_csrf
+from app.web import render
+
+router = APIRouter()
+
+
+def _home(request: Request, user: User, db: Session, text: str = "", error: str = "", status: int = 200):
+    ctx = grammar_service.home_data(db, user.id)
+    ctx.update({
+        "active": "dashboard", "text": text, "error": error,
+        "max_text": grammar_rules.MAX_TEXT, "categories": grammar_rules.CATEGORY_INFO,
+    })
+    return render(request, "grammar_home.html", ctx, status_code=status)
+
+
+@router.get("/grammar")
+def grammar_home(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    return _home(request, user, db)
+
+
+@router.post("/grammar/check")
+def grammar_check(
+    request: Request,
+    text: str = Form(""),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    verify_csrf(request, csrf_token)
+    cleaned, error = grammar_service.validate(text)
+    if error:
+        return _home(request, user, db, text=cleaned, error=error, status=400)
+    sub = grammar_service.check_and_save(db, user, cleaned)
+    return RedirectResponse(f"/grammar/result/{sub.id}", status_code=303)
+
+
+@router.get("/grammar/result/{sub_id}")
+def grammar_result(sub_id: int, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    data = grammar_service.get_result(db, user.id, sub_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Result not found")
+    data["active"] = "dashboard"
+    return render(request, "grammar_result.html", data)
+===== app\models\content.py ===== 
+"""Learning content: lessons, vocabulary words, questions, reading passages and their questions."""
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import expression
+
+from app.database import Base
+
+
+class Lesson(Base):
+    """A short grammar lesson for one topic (the Mistake Tracker recommends these later)."""
+
+    __tablename__ = "lessons"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String(120), nullable=False)
+    title_ta = Column(String(160), nullable=False, default="", server_default="")
+    level = Column(String(2), nullable=False, default="A1", server_default="A1", index=True)
+    topic = Column(String(40), nullable=False, default="present_simple", index=True)
+    summary = Column(String(300), nullable=False, default="", server_default="")
+    body = Column(Text, nullable=False, default="")
+    examples = Column(Text, nullable=False, default="")  # one example sentence per line
+    tamil_tip = Column(Text, nullable=False, default="")
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+    is_active = Column(Boolean, nullable=False, default=True, server_default=expression.true())
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    @property
+    def example_list(self):
+        return [line.strip() for line in (self.examples or "").splitlines() if line.strip()]
+
+
+class Word(Base):
+    """A vocabulary word with Tamil meaning, Tamil-letter pronunciation hint and an example."""
+
+    __tablename__ = "words"
+
+    id = Column(Integer, primary_key=True)
+    word = Column(String(80), nullable=False, index=True)
+    pos = Column(String(20), nullable=False, default="noun", server_default="noun")
+    level = Column(String(2), nullable=False, default="A1", server_default="A1", index=True)
+    topic = Column(String(40), nullable=False, default="general", server_default="general", index=True)
+    tamil = Column(String(200), nullable=False)
+    pronunciation_ta = Column(String(200), nullable=False, default="", server_default="")
+    example = Column(String(300), nullable=False, default="", server_default="")
+    is_active = Column(Boolean, nullable=False, default=True, server_default=expression.true())
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class Question(Base):
+    """A multiple-choice question: kind is placement, practice or grammar."""
+
+    __tablename__ = "questions"
+
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(12), nullable=False, default="practice", server_default="practice", index=True)
+    level = Column(String(2), nullable=False, default="A1", server_default="A1", index=True)
+    topic = Column(String(40), nullable=False, default="present_simple", index=True)
+    prompt = Column(String(500), nullable=False)
+    option_a = Column(String(200), nullable=False)
+    option_b = Column(String(200), nullable=False)
+    option_c = Column(String(200), nullable=False)
+    option_d = Column(String(200), nullable=False)
+    correct_index = Column(Integer, nullable=False, default=0, server_default="0")  # 0=A ... 3=D
+    explanation = Column(String(500), nullable=False, default="", server_default="")
+    tamil_hint = Column(String(400), nullable=False, default="", server_default="")
+    is_active = Column(Boolean, nullable=False, default=True, server_default=expression.true())
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    @property
+    def options(self):
+        return [self.option_a, self.option_b, self.option_c, self.option_d]
+
+
+class Passage(Base):
+    """A reading passage. The glossary has one 'word = Tamil meaning' line per word."""
+
+    __tablename__ = "passages"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String(150), nullable=False)
+    level = Column(String(2), nullable=False, default="A1", server_default="A1", index=True)
+    topic = Column(String(40), nullable=False, default="general", server_default="general", index=True)
+    body = Column(Text, nullable=False)
+    glossary = Column(Text, nullable=False, default="")
+    word_count = Column(Integer, nullable=False, default=0, server_default="0")
+    is_active = Column(Boolean, nullable=False, default=True, server_default=expression.true())
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    questions = relationship(
+        "PassageQuestion",
+        back_populates="passage",
+        cascade="all, delete-orphan",
+        order_by="PassageQuestion.position",
+    )
+
+    @property
+    def glossary_items(self):
+        items = []
+        for line in (self.glossary or "").splitlines():
+            english, sep, tamil = line.partition("=")
+            if sep and english.strip() and tamil.strip():
+                items.append((english.strip(), tamil.strip()))
+        return items
+
+    @property
+    def paragraphs(self):
+        return [part.strip() for part in (self.body or "").split("\n\n") if part.strip()]
+
+
+class PassageQuestion(Base):
+    """A comprehension question that belongs to one passage."""
+
+    __tablename__ = "passage_questions"
+
+    id = Column(Integer, primary_key=True)
+    passage_id = Column(Integer, ForeignKey("passages.id", ondelete="CASCADE"), nullable=False, index=True)
+    prompt = Column(String(500), nullable=False)
+    option_a = Column(String(200), nullable=False)
+    option_b = Column(String(200), nullable=False)
+    option_c = Column(String(200), nullable=False)
+    option_d = Column(String(200), nullable=False)
+    correct_index = Column(Integer, nullable=False, default=0, server_default="0")
+    explanation = Column(String(500), nullable=False, default="", server_default="")
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+
+    passage = relationship("Passage", back_populates="questions")
+
+    @property
+    def options(self):
+        return [self.option_a, self.option_b, self.option_c, self.option_d]
+===== app\models\vocab.py ===== 
+"""Spaced repetition progress: one row per learner and word."""
+from datetime import datetime
+
+from sqlalchemy import Column, Date, DateTime, Float, Integer, UniqueConstraint
+
+from app.database import Base
+
+
+class WordProgress(Base):
+    __tablename__ = "word_progress"
+    __table_args__ = (
+        UniqueConstraint("user_id", "word_id", name="uq_word_progress_user_word"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, nullable=False, index=True)
+    word_id = Column(Integer, nullable=False, index=True)
+    # SM-2 state
+    ease = Column(Float, nullable=False, default=2.5)  # "ease factor", never below 1.3
+    interval_days = Column(Integer, nullable=False, default=0)
+    repetitions = Column(Integer, nullable=False, default=0)  # successful reviews in a row
+    lapses = Column(Integer, nullable=False, default=0)  # how many times the learner forgot it
+    review_count = Column(Integer, nullable=False, default=0)  # all reviews, also used as a double-click token
+    introduced_on = Column(Date, nullable=False)
+    due_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    last_reviewed_at = Column(DateTime)
+    shown_at = Column(DateTime)  # when the card front was shown (to measure time taken)
+===== app\models\ml_model.py ===== 
+"""Versioned ML models. Render's disk is ephemeral, so the trained model lives in this table."""
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+)
+
+from app.database import Base
+
+
+class ModelVersion(Base):
+    __tablename__ = "model_versions"
+    __table_args__ = (
+        UniqueConstraint("model_name", "version", name="uq_model_versions_name_version"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    model_name = Column(String(60), nullable=False, index=True)
+    version = Column(Integer, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    is_active = Column(Boolean, nullable=False, default=False, index=True)
+    # accepted = became (or stayed) the active model, rejected = candidate was not better
+    status = Column(String(20), nullable=False, default="accepted")
+    accuracy = Column(Float)
+    f1 = Column(Float)
+    mae = Column(Float)
+    train_rows = Column(Integer, default=0)
+    test_rows = Column(Integer, default=0)
+    real_rows = Column(Integer, default=0)
+    notes = Column(Text)
+    # joblib bytes. Rejected and old versions keep no blob, to save database space.
+    blob = Column(LargeBinary)
+===== app\models\__init__.py ===== 
+"""Import every model here so Base.metadata.create_all() knows about all tables."""
+from app.models.app_meta import AppMeta  # noqa: F401
+from app.models.content import Lesson, Passage, PassageQuestion, Question, Word  # noqa: F401
+from app.models.learning import Interaction, PlacementSession  # noqa: F401
+from app.models.login_attempt import LoginAttempt  # noqa: F401
+from app.models.ml_model import ModelVersion  # noqa: F401
+from app.models.reading import ReadingAttempt  # noqa: F401
+from app.models.user import User  # noqa: F401
+from app.models.vocab import WordProgress  # noqa: F401
+from app.models.writing import TextSubmission  # noqa: F401
+
+__all__ = [
+    "AppMeta",
+    "Interaction",
+    "Lesson",
+    "LoginAttempt",
+    "ModelVersion",
+    "Passage",
+    "PassageQuestion",
+    "PlacementSession",
+    "Question",
+    "ReadingAttempt",
+    "TextSubmission",
+    "User",
+    "Word",
+    "WordProgress",
+]
+===== app\templates\grammar_home.html ===== 
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="/static/css/home.css?v={{ app_version }}">{% endblock %}
+{% from "_macros.html" import csrf %}
+{% block title %}Grammar Checker - {{ app_name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/grammar_home.css?v={{ app_version }}">{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="container hero-inner">
-    <span class="hero-tag">AI English Learning Platform</span>
-    <h1>LinguaMind</h1>
-    <p class="hero-ta tamil">தமிழ் பேசுபவர்களுக்கான ஆங்கிலக் கற்றல் தளம்</p>
-    <p class="hero-text">
-      Learn English step by step with lessons that match your level. Smart feedback runs privately
-      inside LinguaMind, with no outside AI service.
-    </p>
-    <div class="hero-actions">
-      {% if current_user %}
-        <a class="btn btn-light" href="/dashboard">Go to my dashboard</a>
-        <a class="btn btn-ghost" href="#features">See features</a>
-      {% else %}
-        <a class="btn btn-light" href="/register">Create free account</a>
-        <a class="btn btn-ghost" href="/login">Login</a>
-      {% endif %}
-    </div>
-  </div>
-</section>
-
-<div class="container">
-  <section id="how" class="section">
-    <h2>How it works</h2>
-    <div class="steps">
-      {% for s in steps %}
-      <article class="card step">
-        <span class="step-no">{{ loop.index }}</span>
-        <h3>{{ s.title }}</h3>
-        <p class="step-ta tamil">{{ s.tamil }}</p>
-        <p>{{ s.text }}</p>
-      </article>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section id="features" class="section">
-    <h2>What you can do</h2>
-    <p class="muted">Everything you need to improve your English, in one place.</p>
-    <div class="grid">
-      {% for f in features %}
-      <article class="card feature">
-        <h3>{{ f.title }}</h3>
-        <p class="feature-ta tamil">{{ f.tamil }}</p>
-        <p>{{ f.text }}</p>
-        {% if current_user %}
-        <a class="feature-link" href="{{ f.url }}">Open &rarr;</a>
-        {% endif %}
-      </article>
-      {% endfor %}
-    </div>
-  </section>
-
-  {% if not current_user %}
-  <section class="section">
-    <div class="card cta">
-      <h2>Ready to start?</h2>
-      <p class="tamil cta-ta">இன்றே உங்கள் ஆங்கிலப் பயணத்தைத் தொடங்குங்கள்.</p>
-      <p>Create a free account and take the placement test to find your level.</p>
-      <a class="btn btn-primary" href="/register">Create free account</a>
-    </div>
-  </section>
-  {% endif %}
-</div>
-{% endblock %}
-===== app\templates\dashboard.html ===== 
-{% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="/static/css/dashboard.css?v={{ app_version }}">{% endblock %}
-{% block content %}
-<section class="dash-hero">
+<section class="gh-hero">
   <div class="container">
-    <p class="dash-hello tamil">வணக்கம்,</p>
-    <h1>{{ user.full_name }}</h1>
-    <p class="dash-level">
-      Your level: <span class="level-pill">{{ user.level }}</span>
-      {{ level_en }} · <span class="tamil">{{ level_ta }}</span>
-    </p>
+    <p class="gh-tamil">இலக்கணச் சரிபார்ப்பு</p>
+    <h1>Grammar Checker</h1>
+    <p class="gh-lead">Write English sentences. I find the mistakes, explain them simply, and show the right way.</p>
   </div>
 </section>
 
-<div class="container">
+<div class="container gh-wrap">
+  <section class="section">
+    <div class="card">
+      <h2 class="gh-h2">Check your text</h2>
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      <form method="post" action="/grammar/check">
+        {{ csrf(csrf_token) }}
+        <div class="field">
+          <label for="text">Your English text <span class="gh-ta">(உங்கள் ஆங்கில எழுத்து)</span></label>
+          <textarea id="text" name="text" rows="7" maxlength="{{ max_text }}" required placeholder="Example: Yesterday she go to the market. I have a apple.">{{ text }}</textarea>
+          <p class="field-hint">Up to {{ max_text }} characters. One sentence or a short paragraph is fine.</p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Check grammar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h2 class="gh-h2">What I check</h2>
+      <ul class="gh-cats">
+        {% for key, info in categories.items() %}
+        <li><span class="badge">{{ info[0] }}</span> <span class="gh-ta">{{ info[1] }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {% if total %}
   <section class="section">
     <div class="stat-grid">
-      <div class="stat card">
-        <span class="stat-num">{{ user.xp }}</span>
-        <span class="stat-label">XP points</span>
-      </div>
-      <div class="stat card">
-        <span class="stat-num">{{ xp_level }}</span>
-        <span class="stat-label">XP level</span>
-      </div>
-      <div class="stat card">
-        <span class="stat-num">{{ user.streak_days }}</span>
-        <span class="stat-label">Day streak</span>
-      </div>
-      <div class="stat card">
-        <span class="stat-num">{{ user.best_streak }}</span>
-        <span class="stat-label">Best streak</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="card">
-      <h2>Next XP level</h2>
-      <p class="muted">{{ xp_into }} / 100 XP to level {{ xp_level + 1 }} · Rank: {{ rank.title }} <span class="tamil">({{ rank.title_ta }})</span></p>
-      <div class="progress" role="progressbar" aria-valuenow="{{ xp_into }}" aria-valuemin="0" aria-valuemax="100">
-        <div class="progress-bar" style="width: {{ xp_into }}%"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="card next-step">
-      <h2>This week</h2>
-      <p>
-        {% if active_today %}<span class="badge badge-ok">Done for today</span>{% else %}<span class="badge badge-wrap">Learn something today to keep your streak</span>{% endif %}
-      </p>
-      <p>{{ week_points }} points this week · {{ badges_earned }}/{{ badges_total }} badges earned</p>
-      <div class="next-actions">
-        <a class="btn btn-primary" href="/progress">My progress</a>
-        <a class="btn btn-soft" href="/leaderboard">Leaderboard</a>
-        <a class="btn btn-soft" href="/mistakes">Mistake Tracker</a>
-      </div>
-    </div>
-  </section>
-
-  {% if not user.placement_done %}
-  <section class="section">
-    <div class="card next-step">
-      <h2>Your first step</h2>
-      <p class="tamil next-ta">முதலில் உங்கள் ஆங்கில நிலையைக் கண்டறிவோம்.</p>
-      <p>Take the placement test so LinguaMind can find your level. It has about 20 questions and takes around 10 minutes.</p>
-      <a class="btn btn-primary" href="/placement">Start the placement test</a>
-    </div>
-  </section>
-  {% else %}
-  <section class="section">
-    <div class="card next-step">
-      <h2>Placement test</h2>
-      <p>Your level is <span class="level-pill">{{ user.level }}</span>. You can retake the test any time to update it.</p>
-      <div class="next-actions">
-        <a class="btn btn-soft" href="/placement/result">See my result</a>
-        <a class="btn btn-soft" href="/placement">Retake the test</a>
-      </div>
+      <div class="stat"><div class="stat-num">{{ total }}</div><div class="stat-label">Checks done</div></div>
+      <div class="stat"><div class="stat-num">{{ mistakes }}</div><div class="stat-label">Mistakes found</div></div>
     </div>
   </section>
   {% endif %}
 
+  {% if chart %}
   <section class="section">
-    <h2>Your learning path</h2>
-    <div class="grid">
-      {% for m in modules %}
-      <article class="card module">
-        <div class="module-top">
-          <h3>{{ m.title }}</h3>
-          {% if m.key == 'vocab' and vocab_due %}
-          <span class="badge">{{ vocab_due }} due</span>
-          {% endif %}
-        </div>
-        <p class="module-ta tamil">{{ m.tamil }}</p>
-        <p>{{ m.text }}</p>
-        <a class="btn btn-soft btn-sm module-link" href="{{ m.url }}">Open</a>
-      </article>
-      {% endfor %}
-    </div>
+    <div class="card gh-chart">{{ chart|safe }}</div>
   </section>
+  {% endif %}
 
-  {% if current_user.role == 'admin' %}
+  {% if recent %}
   <section class="section">
     <div class="card">
-      <h2>Admin tools</h2>
-      <p>You are an admin. Open the admin panel to see users, content and model performance.</p>
-      <a class="btn btn-primary" href="/admin">Open admin panel</a>
+      <h2 class="gh-h2">Recent checks</h2>
+      <ul class="gh-recent">
+        {% for r in recent %}
+        <li>
+          <a href="/grammar/result/{{ r.id }}">
+            <span class="gh-prev">{{ r.preview }}</span>
+            <span class="gh-meta">
+              {% if r.issues %}<span class="badge badge-error">{{ r.issues }} mistake{{ '' if r.issues == 1 else 's' }}</span>
+              {% else %}<span class="badge badge-ok">No mistakes</span>{% endif %}
+              <span class="gh-when">{{ r.when }}</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
     </div>
   </section>
   {% endif %}
+
+  <p class="gh-back"><a class="btn btn-soft btn-sm" href="/dashboard">Back to dashboard</a></p>
 </div>
 {% endblock %}
+===== app\static\css\grammar_home.css ===== 
+.gh-hero {
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-600));
+  color: var(--white);
+  border-radius: 0 0 24px 24px;
+  padding: 28px 0 32px;
+}
+.gh-hero h1 { color: var(--white); margin: 4px 0 8px; }
+.gh-tamil { margin: 0; color: var(--rose-100); font-size: 0.95rem; }
+.gh-lead { margin: 0; color: var(--rose-50); max-width: 560px; }
+.gh-wrap { max-width: 760px; padding-bottom: 32px; }
+.gh-h2 { color: var(--rose-900); font-size: 1.15rem; margin: 0 0 12px; }
+.gh-ta { color: var(--rose-700); font-weight: 400; font-size: 0.9rem; }
+.gh-wrap textarea { width: 100%; min-height: 160px; resize: vertical; box-sizing: border-box; }
+.gh-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.gh-cats li { display: flex; align-items: center; gap: 6px; }
+.gh-chart svg { width: 100%; height: auto; }
+.gh-recent { list-style: none; margin: 0; padding: 0; }
+.gh-recent li { border-bottom: 1px solid var(--rose-100); }
+.gh-recent li:last-child { border-bottom: 0; }
+.gh-recent a {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 4px;
+  text-decoration: none; color: var(--text);
+}
+.gh-recent a:hover .gh-prev { color: var(--rose-700); }
+.gh-prev { font-weight: 600; word-break: break-word; }
+.gh-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gh-when { color: #6b7280; font-size: 0.85rem; }
+.gh-back { margin: 8px 0 0; }
+@media (min-width: 640px) {
+  .gh-recent a { flex-direction: row; justify-content: space-between; align-items: center; }
+}

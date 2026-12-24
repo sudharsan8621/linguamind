@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Chat Tutor{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/css/chat.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<section class="ch-hero">
+  <div class="container">
+    <p class="ch-tamil">Your English tutor</p>
+    <h1>Chat Tutor</h1>
+    <p class="ch-lead">Ask for a word, ask for a lesson, or write a sentence and I will check the grammar.</p>
+  </div>
+</section>
+<div class="container ch-wrap">
+  <section class="section">
+    <div class="card ch-card">
+      <div class="ch-log" aria-live="polite">
+        {% for m in messages %}
+        <div class="ch-row ch-{{ m.role }}"><div class="ch-bubble"><span class="ch-text">{{ m.text }}</span>{% if m.link_url %}<a class="ch-link" href="{{ m.link_url }}">{{ m.link_label }}</a>{% endif %}</div></div>
+        {% endfor %}
+        <div class="ch-row ch-bot"><div class="ch-bubble"><span class="ch-text">Hello! I am your English tutor. Type a word, ask me to explain a topic, or write a sentence to check.</span></div></div>
+      </div>
+      <div class="ch-chips">
+        {% for s in suggestions %}
+        <form method="post" action="/chat/send">
+          {{ csrf(csrf_token) }}
+          <input type="hidden" name="text" value="{{ s }}">
+          <button type="submit" class="btn btn-soft btn-sm">{{ s }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      {% if error %}<div class="ch-error"><div class="alert alert-error">{{ error }}</div></div>{% endif %}
+      <form method="post" action="/chat/send" class="ch-form">
+        {{ csrf(csrf_token) }}
+        <label for="chat-text" class="sr-only">Your message</label>
+        <input id="chat-text" type="text" name="text" maxlength="{{ max_len }}" required autocomplete="off" placeholder="Type your message here">
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </div>
+  </section>
+  {% if messages %}
+  <form method="post" action="/chat/clear" class="ch-clear">
+    {{ csrf(csrf_token) }}
+    <button type="submit" class="btn btn-outline btn-sm">Clear chat</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

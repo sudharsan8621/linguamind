@@ -1,7 +1,6 @@
 """FastAPI application entry point."""
 import logging
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -10,7 +9,6 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
-
 from app.auth import NeedLogin
 from app.config import settings
 from app.routers import (
@@ -18,6 +16,7 @@ from app.routers import (
     admin,
     admin_content,
     admin_models,
+    chat,
     grammar,
     health,
     internal,
@@ -32,18 +31,13 @@ from app.routers import (
 )
 from app.startup import run_startup
 from app.web import BASE_DIR, render
-
 log = logging.getLogger("linguamind.main")
-
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # Runs once when the server boots: tables, admin account, seed data, first model training.
     await run_in_threadpool(run_startup)
     yield
     log.info("%s is shutting down", settings.app_name)
-
-
 # API docs are switched off: this is a server-rendered site, not a public API.
 app = FastAPI(
     title=settings.app_name,
@@ -53,7 +47,6 @@ app = FastAPI(
     openapi_url=None,
     lifespan=lifespan,
 )
-
 # Signed session cookie (only the user id, CSRF token and flash messages are stored in it).
 app.add_middleware(
     SessionMiddleware,
@@ -63,8 +56,6 @@ app.add_middleware(
     same_site="lax",
     https_only=settings.env == "production",
 )
-
-
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -83,28 +74,21 @@ async def security_headers(request: Request, call_next):
         # Pages are personal: do not let the browser keep them after logout.
         response.headers.setdefault("Cache-Control", "no-store")
     return response
-
-
 # Added last = outermost: compresses HTML and CSS responses (saves mobile data).
 app.add_middleware(GZipMiddleware, minimum_size=800)
-
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
-
 FAVICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
     '<rect width="64" height="64" rx="14" fill="#e11d48"/>'
     '<text x="32" y="46" font-size="38" font-weight="700" text-anchor="middle" '
     'fill="#ffffff" font-family="Arial,sans-serif">L</text></svg>'
 )
-
 ROBOTS_TXT = (
     "User-agent: *\n"
     "Disallow: /admin\n"
     "Disallow: /internal\n"
     "Disallow: /account\n"
 )
-
-
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return Response(
@@ -112,13 +96,9 @@ def favicon():
         media_type="image/svg+xml",
         headers={"Cache-Control": "public, max-age=86400"},
     )
-
-
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
     return PlainTextResponse(ROBOTS_TXT, headers={"Cache-Control": "public, max-age=86400"})
-
-
 app.include_router(health.router)
 app.include_router(pages.router)
 app.include_router(accounts.router)
@@ -128,13 +108,13 @@ app.include_router(vocab.router)
 app.include_router(grammar.router)
 app.include_router(writing.router)
 app.include_router(reading.router)
+app.include_router(chat.router)
 app.include_router(mistakes.router)
 app.include_router(progress.router)
 app.include_router(admin.router)
 app.include_router(admin_content.router)
 app.include_router(admin_models.router)
 app.include_router(internal.router)
-
 # code -> (title, English message, Tamil message)
 ERROR_TEXT = {
     403: ("Access denied", "You do not have permission to open this page.",
@@ -150,38 +130,27 @@ ERROR_TEXT = {
     500: ("Something went wrong", "An unexpected error happened on our side. Please try again soon.",
           "ஏதோ தவறு நடந்துவிட்டது. சிறிது நேரம் கழித்து முயலுங்கள்."),
 }
-
 CSRF_TEXT = (
     "Form expired",
     "Your form session expired or was not valid. Please go back, reload the page and try again.",
     "படிவத்தின் நேரம் முடிந்துவிட்டது. பக்கத்தை மீண்டும் ஏற்றி முயலுங்கள்.",
 )
-
-
 def _error_context(code: int, detail=None):
     if code == 403 and detail == "csrf":
         title, message, tamil = CSRF_TEXT
     else:
         title, message, tamil = ERROR_TEXT.get(code, ERROR_TEXT[500])
     return {"code": code, "title": title, "message": message, "tamil": tamil, "active": ""}
-
-
 @app.exception_handler(NeedLogin)
 async def need_login_handler(_request: Request, exc: NeedLogin):
     return RedirectResponse(exc.location, status_code=303)
-
-
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
     context = _error_context(exc.status_code, exc.detail)
     return await run_in_threadpool(render, request, "error.html", context, exc.status_code)
-
-
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, _exc: RequestValidationError):
     return await run_in_threadpool(render, request, "error.html", _error_context(422), 422)
-
-
 @app.exception_handler(Exception)
 async def server_error_handler(request: Request, exc: Exception):
     log.exception("Unhandled error on %s %s", request.method, request.url.path)
